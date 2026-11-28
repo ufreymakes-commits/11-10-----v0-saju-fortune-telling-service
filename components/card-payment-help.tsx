@@ -103,7 +103,7 @@ export function CardHelpModal({ open, onClose, checkoutHref }: { open: boolean; 
       aria-labelledby="card-help-title"
       onClick={onClose}
     >
-      <div className="w-full max-w-sm rounded-2xl bg-card p-6 text-left shadow-xl" onClick={(e) => e.stopPropagation()}>
+      <div className="max-h-[90vh] w-full max-w-sm overflow-y-auto rounded-2xl bg-card p-6 text-left shadow-xl" onClick={(e) => e.stopPropagation()}>
         <h3 id="card-help-title" className="mb-3 text-lg font-bold text-foreground">
           Paying with a card 💳
         </h3>
@@ -138,6 +138,14 @@ export function CardHelpModal({ open, onClose, checkoutHref }: { open: boolean; 
             </li>
           )}
         </ul>
+        {/* Where 'Pay with a Card' sits in the PayPal window (cropped so the popup stays short in TikTok). */}
+        <img
+          src="/images/paypal-pay-with-card.png"
+          alt="In the PayPal window, tap 'Pay with a Card' below the Next button"
+          width={160}
+          height={186}
+          className="mx-auto mb-4 h-auto w-40 rounded-lg border border-border"
+        />
         <div className="flex flex-col gap-2">
           {checkoutHref ? (
             <Link href={checkoutHref}>
