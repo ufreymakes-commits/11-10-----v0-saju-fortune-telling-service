@@ -143,7 +143,7 @@ export function CardHelpModal({ open, onClose, checkoutHref }: { open: boolean; 
           src="/images/paypal-pay-with-card.png"
           alt="In the PayPal window, tap 'Pay with a Card' below the Next button"
           width={160}
-          height={186}
+          height={201}
           className="mx-auto mb-4 h-auto w-40 rounded-lg border border-border"
         />
         <div className="flex flex-col gap-2">
