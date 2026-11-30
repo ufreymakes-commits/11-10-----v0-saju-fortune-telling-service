@@ -42,6 +42,25 @@ export interface SettleResult {
   orderStatus?: string
   /** PayPal link the buyer must open to finish (e.g. card 3-D Secure) when orderStatus is PAYER_ACTION_REQUIRED. */
   payerActionUrl?: string
+  /** Seconds since we created the order, i.e. roughly how long the buyer was away at PayPal. For analysis only. */
+  orderAgeSeconds?: number
+  /** PayPal payment_source kind on a not-approved order (e.g. "card", "paypal"), when PayPal reports one. For analysis only. */
+  paymentSource?: string | null
+}
+
+// Why a payment row ended up failed, for analysis only. Written next to status='failed'; never changes the flow.
+export interface FailureDetail {
+  orderStatus?: string | null
+  captureStatus?: string | null
+  /** capture.status_details.reason, e.g. "BUYER_COMPLAINT", "DECLINED_BY_RISK_FRAUD_FILTERS" */
+  statusReason?: string | null
+  /** Card network/processor codes from capture.processor_response, when PayPal returns them. */
+  processorResponse?: Record<string, string> | null
+  /** "issue" values from a PayPal error body, e.g. ["INSTRUMENT_DECLINED"] */
+  issues?: string[]
+  debugId?: string | null
+  paymentMethod?: string | null
+  source?: SettleSource
 }
 
 type PayPalResponse = { status: number; body: any } | null // null = network error / timeout
@@ -159,6 +178,17 @@ function extractCapture(order: any) {
 function issuesOf(body: any): string[] {
   const details: Array<{ issue?: string }> = Array.isArray(body?.details) ? body.details : []
   return details.map((d) => d.issue ?? '').filter(Boolean)
+}
+
+// Card processor codes PayPal attaches to a capture (response_code, avs_code, cvv_code, ...). Strings only, trimmed.
+function processorResponseOf(capture: any): Record<string, string> | null {
+  const pr = capture?.processor_response
+  if (!pr || typeof pr !== 'object') return null
+  const out: Record<string, string> = {}
+  for (const [k, v] of Object.entries(pr)) {
+    if (typeof v === 'string' && v.length <= 64) out[k] = v
+  }
+  return Object.keys(out).length > 0 ? out : null
 }
 
 function isMissingColumn(error: { code?: string; message?: string } | null) {
@@ -286,9 +316,22 @@ export async function settlePayment(orderId: string, source: SettleSource): Prom
 
   const ageMs = Date.now() - new Date(row.created_at).getTime()
 
-  const markFailed = async (reason: string) => {
+  const markFailed = async (reason: string, detail: FailureDetail = {}) => {
     await admin.from('payments').update({ status: 'failed' }).eq('id', row.id).in('status', ['pending', 'failed'])
     log(orderId, source, 'failed', `reason=${reason}`)
+    // Record only: a separate write that can never touch a completed row or change the status.
+    try {
+      const why = await admin
+        .from('payments')
+        .update({ failure_reason: reason, failure_detail: { ...detail, source } })
+        .eq('id', row.id)
+        .eq('status', 'failed')
+      if (why.error && !isMissingColumn(why.error)) {
+        console.error(`[v0] payments: failure_reason update failed order=${orderId} msg=${why.error.message}`)
+      }
+    } catch {
+      // logging only
+    }
     return result('failed')
   }
 
@@ -302,7 +345,7 @@ export async function settlePayment(orderId: string, source: SettleSource): Prom
     return result('pending')
   }
 
-  if (order.body?.status === 'VOIDED') return markFailed('order-voided')
+  if (order.body?.status === 'VOIDED') return markFailed('order-voided', { orderStatus: 'VOIDED', paymentMethod: paymentMethodOf(order.body) })
 
   let capture = extractCapture(order.body)
   let sourceBody: any = order.body // the body we read payment_source from (capture response when we capture)
@@ -323,29 +366,54 @@ export async function settlePayment(orderId: string, source: SettleSource): Prom
           capture = extractCapture(again.body)
           sourceBody = again.body
         } else if (issues.includes('INSTRUMENT_DECLINED')) {
-          return markFailed('instrument-declined')
+          return markFailed('instrument-declined', {
+            orderStatus: 'APPROVED',
+            issues,
+            debugId: typeof cap.body?.debug_id === 'string' ? cap.body.debug_id : null,
+            paymentMethod: paymentMethodOf(order.body),
+          })
         } else if (issues.includes('ORDER_NOT_APPROVED') && ageMs > ORDER_NOT_APPROVED_FAIL_AFTER_MS) {
-          return markFailed('order-not-approved-expired')
+          return markFailed('order-not-approved-expired', { orderStatus: 'APPROVED', issues, paymentMethod: paymentMethodOf(order.body) })
         } else {
           log(orderId, source, 'pending', `capture http=${cap.status} issues=${issues.join(',') || 'none'}`)
           return result('pending')
         }
       }
     } else if (ageMs > ORDER_NOT_APPROVED_FAIL_AFTER_MS) {
-      return markFailed(`order-${String(order.body?.status ?? 'unknown').toLowerCase()}-expired`)
+      return markFailed(`order-${String(order.body?.status ?? 'unknown').toLowerCase()}-expired`, {
+        orderStatus: order.body?.status ?? null,
+        paymentMethod: paymentMethodOf(order.body),
+      })
     } else {
       // Not approved yet: the buyer has not finished at PayPal (or needs a card verification step).
       const orderStatus = String(order.body?.status ?? 'UNKNOWN')
       const links: Array<{ rel?: string; href?: string }> = Array.isArray(order.body?.links) ? order.body.links : []
       const payerActionUrl = links.find((l) => l.rel === 'payer-action')?.href
-      if (source === 'browser') log(orderId, source, 'pending', `order-status=${orderStatus}${payerActionUrl ? ' payer-action' : ''} method=${paymentMethodOf(order.body) ?? 'none'}`)
-      return { state: 'pending', changed: false, submissionId, orderStatus, payerActionUrl }
+      const paymentSource = paymentMethodOf(order.body)
+      if (source === 'browser') log(orderId, source, 'pending', `order-status=${orderStatus}${payerActionUrl ? ' payer-action' : ''} method=${paymentSource ?? 'none'}`)
+      return {
+        state: 'pending',
+        changed: false,
+        submissionId,
+        orderStatus,
+        payerActionUrl,
+        orderAgeSeconds: Number.isFinite(ageMs) && ageMs >= 0 ? Math.round(ageMs / 1000) : undefined,
+        paymentSource,
+      }
     }
   }
 
   if (!capture) return result('pending')
 
-  if (capture.status === 'DECLINED' || capture.status === 'FAILED') return markFailed(`capture-${capture.status.toLowerCase()}`)
+  if (capture.status === 'DECLINED' || capture.status === 'FAILED') {
+    return markFailed(`capture-${capture.status.toLowerCase()}`, {
+      orderStatus: sourceBody?.status ?? order.body?.status ?? null,
+      captureStatus: capture.status,
+      statusReason: typeof capture.status_details?.reason === 'string' ? capture.status_details.reason : null,
+      processorResponse: processorResponseOf(capture),
+      paymentMethod: paymentMethodOf(sourceBody) ?? paymentMethodOf(order.body),
+    })
+  }
   if (capture.status !== 'COMPLETED') {
     log(orderId, source, 'pending', `capture-status=${capture.status}`)
     return result('pending')

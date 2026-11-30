@@ -40,6 +40,9 @@ export async function POST(request: Request) {
           state: 'not_approved',
           submissionId: result.submissionId,
           orderStatus: result.orderStatus,
+          // For analysis only (how long the buyer was away at PayPal, what PayPal saw them choose).
+          orderAgeSeconds: result.orderAgeSeconds ?? null,
+          paymentSource: result.paymentSource ?? null,
           error: 'PayPal did not complete this payment.',
         },
         { status: 409 },

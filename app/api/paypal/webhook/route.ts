@@ -148,7 +148,39 @@ export async function POST(request: Request) {
 
     const resource = event?.resource
 
-    if (eventType === 'PAYMENT.CAPTURE.COMPLETED' || eventType === 'CHECKOUT.ORDER.APPROVED') {
+    // Record only: which order this event is about, so declines can be traced. A separate write after the
+    // dedupe insert, so a missing column (migration 030 not run yet) never disables dedupe.
+    if (eventId) {
+      try {
+        const relatedOrderId = eventType.startsWith('CHECKOUT.ORDER.') ? resource?.id : orderIdFromResource(resource)
+        const info = await admin
+          .from('paypal_webhook_events')
+          .update({
+            order_id: typeof relatedOrderId === 'string' ? relatedOrderId : null,
+            resource_id: typeof resource?.id === 'string' ? resource.id : null,
+            resource_status: typeof resource?.status === 'string' ? resource.status : null,
+            status_reason: typeof resource?.status_details?.reason === 'string' ? resource.status_details.reason : null,
+          })
+          .eq('event_id', eventId)
+        if (info.error && info.error.code !== 'PGRST204' && info.error.code !== '42703') {
+          console.error('[v0] payments: webhook info update failed', info.error.code)
+        }
+      } catch {
+        // logging only
+      }
+    }
+
+    if (eventType === 'PAYMENT.CAPTURE.DENIED' || eventType === 'PAYMENT.CAPTURE.DECLINED') {
+      // A capture was refused. settlePayment re-reads the order from PayPal and, only if PayPal itself reports
+      // the capture as DECLINED/FAILED, marks the row failed with the reason. A completed row is never touched.
+      const orderId = orderIdFromResource(resource)
+      if (orderId) {
+        const settled = await settlePayment(orderId, 'webhook')
+        console.log(`[v0] payments: ${eventType} order=${orderId} state=${settled.state}`)
+      } else {
+        console.log(`[v0] payments: ${eventType} without order id, recorded only`)
+      }
+    } else if (eventType === 'PAYMENT.CAPTURE.COMPLETED' || eventType === 'CHECKOUT.ORDER.APPROVED') {
       const orderId = eventType === 'CHECKOUT.ORDER.APPROVED' ? resource?.id : orderIdFromResource(resource)
       if (orderId) {
         await settlePayment(orderId as string, 'webhook')
