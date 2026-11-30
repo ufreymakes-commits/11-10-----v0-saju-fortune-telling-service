@@ -11,7 +11,13 @@ import { CheckIcon, ShieldCheckIcon } from 'lucide-react'
 import { PRICE_USD } from '@/lib/payments/prices'
 import { eventIdFor, ttTrack, ttIdentifySubmission } from '@/lib/analytics/tiktok'
 import { NoPayPalAccountNote, PaymentRetryBanner } from '@/components/card-payment-help'
-import { hadCheckoutAttempt, markCheckoutAttempt, trackCheckoutIssue } from '@/lib/payments/checkout-issue'
+import {
+  firstTimeForAttempt,
+  hadCheckoutAttempt,
+  markCheckoutAttempt,
+  secondsSinceCheckoutAttempt,
+  trackCheckoutIssue,
+} from '@/lib/payments/checkout-issue'
 
 // Where the buyer came from (free page PayPal button vs card button) and which browser, for payment logs only.
 function checkoutContext(): { via?: string; browser?: string } {
@@ -74,6 +80,8 @@ export function CheckoutContent({ submissionId, name }: CheckoutContentProps) {
 
   // Handle PayPal callback - called after user approves payment
   const handlePayPalCallback = async (token: string) => {
+    // This attempt came back through PayPal's own link, so a later visit here is not a Back-button return.
+    firstTimeForAttempt(submissionId, 'back')
     try {
       const response = await fetch('/api/paypal/capture-order', {
         method: 'POST',
@@ -95,6 +103,9 @@ export function CheckoutContent({ submissionId, name }: CheckoutContentProps) {
           orderId: token,
           orderStatus: typeof data.orderStatus === 'string' ? data.orderStatus : data.state,
           error: data.error,
+          secondsAway: secondsSinceCheckoutAttempt(submissionId),
+          orderAgeSeconds: typeof data.orderAgeSeconds === 'number' ? data.orderAgeSeconds : null,
+          paymentSource: typeof data.paymentSource === 'string' ? data.paymentSource : null,
         })
         if (response.status === 409 || data.state === 'not_approved') {
           setShowRetry(true)
@@ -181,8 +192,32 @@ export function CheckoutContent({ submissionId, name }: CheckoutContentProps) {
     } else if (hadCheckoutAttempt(submissionId)) {
       // Pressed back from PayPal (no token): they tried and did not finish.
       setShowRetry(true)
+      logBackReturn(false)
     }
+
+    // Back from PayPal when the browser restores this page from its cache: the effect above does not run again.
+    // Record only; nothing about the page changes here.
+    const onPageShow = (e: PageTransitionEvent) => {
+      if (e.persisted && hadCheckoutAttempt(submissionId)) logBackReturn(true)
+    }
+    window.addEventListener('pageshow', onPageShow)
+    return () => window.removeEventListener('pageshow', onPageShow)
   }, [])
+
+  // One record per pay attempt of "came back with the Back button", with how long they were away.
+  function logBackReturn(restoredFromCache: boolean) {
+    if (!firstTimeForAttempt(submissionId, 'back')) return
+    let orderId: string | null = null
+    try {
+      orderId = sessionStorage.getItem('paypal_order_id')
+    } catch {}
+    trackCheckoutIssue('back_return', {
+      submissionId,
+      orderId,
+      secondsAway: secondsSinceCheckoutAttempt(submissionId),
+      restoredFromCache,
+    })
+  }
 
   return (
     <div className="px-4 py-8 max-w-lg mx-auto">

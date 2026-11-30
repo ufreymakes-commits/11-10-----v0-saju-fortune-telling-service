@@ -10,7 +10,7 @@ import { ReportProgress, useReportGeneration } from '@/components/report-progres
 import { CheckCircleIcon } from 'lucide-react'
 import { PRICE_USD } from '@/lib/payments/prices'
 import { eventIdFor, fireOnce, ttTrack, ttIdentifySubmission } from '@/lib/analytics/tiktok'
-import { trackCheckoutIssue } from '@/lib/payments/checkout-issue'
+import { firstTimeForAttempt, secondsSinceCheckoutAttempt, trackCheckoutIssue } from '@/lib/payments/checkout-issue'
 
 interface PaymentSuccessHandlerProps {
   submissionId: string
@@ -98,6 +98,8 @@ export function PaymentSuccessHandler({ submissionId, orderId }: PaymentSuccessH
         return
       }
 
+      // This attempt came back through PayPal's own link, so a later checkout visit is not a Back-button return.
+      firstTimeForAttempt(submissionId, 'back')
       try {
         const res = await fetch('/api/paypal/capture-order', {
           method: 'POST',
@@ -125,6 +127,9 @@ export function PaymentSuccessHandler({ submissionId, orderId }: PaymentSuccessH
             orderId,
             orderStatus: typeof data.orderStatus === 'string' ? data.orderStatus : null,
             error: data.error,
+            secondsAway: secondsSinceCheckoutAttempt(submissionId),
+            orderAgeSeconds: typeof data.orderAgeSeconds === 'number' ? data.orderAgeSeconds : null,
+            paymentSource: typeof data.paymentSource === 'string' ? data.paymentSource : null,
           })
           setPhase('not_approved')
           return
