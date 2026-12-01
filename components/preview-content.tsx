@@ -69,13 +69,12 @@ function ShareButton() {
 // Preview page reviews data with names and countries - sorted by most recent first
 type PreviewReview = { id: number; text: string; name: string; country: string; flag: string; date?: string; photo?: string }
 
-// The first 4 are photo reviews. Add `photo: '/images/reviews/<file>.jpg'` once a customer's real photo is received;
-// until then no photo box is rendered.
+// The first four reviews include customer-provided images.
 const PREVIEW_REVIEWS: PreviewReview[] = [
-  { id: 200, text: "Very accurate absolutely loved my experience here🩵 my fortune was quite accurate I enjoyed my experience here", name: "Nadia Sampson", country: "US", flag: "🇺🇸", date: "Dec 1, 2025", photo: "/images/reviews/nadia.jpg" },
   { id: 201, text: "I highly recommend getting your Saju report through Sajume. Sajume was new to me and I'm very fortunate that I was able to do all three readings! You can clearly see their expertise in Saju readings through their meticulous reports. It's important to know that these readings are not meant to put you in a box but they are a frame of reference and a good resource to reflect upon yourself.", name: "Bienna Lapuz-Tran", country: "US", flag: "🇺🇸", date: "Dec 28, 2025", photo: "/images/reviews/bienna.jpg" },
-  { id: 100, text: "My JAW dropped! I was so shocked to see how much everything aligned. This reading was like none other.", name: "Salina Chang", country: "US", flag: "🇺🇸", date: "May 7, 2026" },
-  { id: 102, text: "was abit skeptical at first but i decided to give it a try, and the reading turns out to be pretty accurate (more accurate than some of the fortune tellers i go to) and honestly, this is worth giving it a try to find out about ur fortune reading!", name: "Joey Chua", country: "Singapore", flag: "🇸🇬", date: "May 6, 2026" },
+  { id: 200, text: "Very accurate absolutely loved my experience here🩵 my fortune was quite accurate I enjoyed my experience here", name: "Nadia Sampson", country: "US", flag: "🇺🇸", date: "Dec 1, 2025", photo: "/images/reviews/nadia.jpg" },
+  { id: 100, text: "My JAW dropped! I was so shocked to see how much everything aligned. This reading was like none other.", name: "Salina Chang", country: "US", flag: "🇺🇸", date: "May 7, 2026", photo: "/images/reviews/salina-chang.png" },
+  { id: 102, text: "was abit skeptical at first but i decided to give it a try, and the reading turns out to be pretty accurate (more accurate than some of the fortune tellers i go to) and honestly, this is worth giving it a try to find out about ur fortune reading!", name: "Joey Chua", country: "Singapore", flag: "🇸🇬", date: "May 6, 2026", photo: "/images/reviews/joey-chua.webp" },
   { id: 0,  text: "I started with the free facts first because I was skeptical and was surprised by how accurate the information I got back was, it was almost scary. I ended up getting the 99 facts and everything I been through and am currently going through was mentioned and it gave me a lot of clarity. Thank you so much for this! I've been lost trying to figure out a lot of things and this helped a lot.", name: "Jasmine S.", country: "NY, US", flag: "🇺🇸", date: "Apr 25, 2026" },
   // Row 1 (id 0–16)
   { id: 101, text: "Wow almost every single point of the 99 facts was spot on. Will be purchasing more reports in the future.", name: "Mika", country: "Philippines", flag: "🇵🇭", date: "May 7, 2026" },
@@ -510,8 +509,8 @@ export function PreviewContent({ submissionId, cachedData }: PreviewContentProps
 
       {/* Peek inside the paid report */}
       <div className="mb-6 text-center">
-        <p className="text-sm font-semibold text-foreground">Peek inside the full report</p>
-        <p className="mb-3 text-[11px] text-muted-foreground">A real sample · 9 sections · 99 facts</p>
+        <p className="text-lg font-semibold text-foreground">Peek inside the full report</p>
+        <p className="mb-3 text-sm text-muted-foreground">A real sample · 9 sections · 99 facts</p>
         <div className="mx-auto w-[210px] overflow-hidden rounded-[22px] border-4 border-foreground/10 bg-black shadow-lg shadow-primary/10">
           {/* Animated WebP instead of <video>: in-app browsers (TikTok, Instagram) often block <video> autoplay and show a frozen first frame, but images always animate. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -529,7 +528,7 @@ export function PreviewContent({ submissionId, cachedData }: PreviewContentProps
 
       {/* CTA intro text - outside the card */}
       <div className="text-center mb-4">
-        <p className="text-sm text-foreground/80 leading-relaxed text-balance">
+        <p className="text-xs text-foreground/80 leading-relaxed text-balance">
           We found where you shine in work and who you flow with in love. Unlock your <strong>cheat-code report</strong> for your <strong>best-case scenario!</strong>
         </p>
       </div>
@@ -550,7 +549,7 @@ export function PreviewContent({ submissionId, cachedData }: PreviewContentProps
         <h3 className="text-2xl font-bold text-gradient mb-0">
           Unlock 99 Secret Facts!
         </h3>
-        <p className="text-sm font-bold text-foreground/80 mb-3">
+        <p className="text-sm font-bold text-foreground/80 mb-[21px]">
           Full Report · 99 Facts · 9 Sections
         </p>
 
@@ -563,7 +562,7 @@ export function PreviewContent({ submissionId, cachedData }: PreviewContentProps
           ].map((item) => (
             <li key={item} className="flex gap-2">
               <span aria-hidden>✅</span>
-              <span>{item}</span>
+              <span className={item.startsWith('Jobs where') ? 'pt-[3px]' : item.startsWith('My strengths') ? 'pb-[18px]' : undefined}>{item}</span>
             </li>
           ))}
         </ul>
