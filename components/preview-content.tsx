@@ -503,16 +503,16 @@ export function PreviewContent({ submissionId, cachedData }: PreviewContentProps
         <p className="text-sm font-semibold text-foreground">Peek inside the full report</p>
         <p className="mb-3 text-[11px] text-muted-foreground">A real sample · 9 sections · 99 facts</p>
         <div className="mx-auto w-[210px] overflow-hidden rounded-[22px] border-4 border-foreground/10 bg-black shadow-lg shadow-primary/10">
-          <video
-            src="/media/paid-report-peek.mp4"
-            poster="/media/paid-report-peek.jpg"
-            autoPlay
-            muted
-            loop
-            playsInline
-            preload="metadata"
+          {/* Animated WebP instead of <video>: in-app browsers (TikTok, Instagram) often block <video> autoplay and show a frozen first frame, but images always animate. */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/media/paid-report-peek.webp"
+            alt="Scrolling through a sample 99 Facts report"
+            width={360}
+            height={610}
+            loading="lazy"
+            decoding="async"
             className="block h-auto w-full"
-            aria-label="Scrolling through a sample 99 Facts report"
           />
         </div>
       </div>
