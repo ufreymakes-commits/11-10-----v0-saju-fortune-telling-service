@@ -561,8 +561,8 @@ export function PreviewContent({ submissionId, cachedData }: PreviewContentProps
             'My strengths, life roadmap, health, lucky elements & more',
           ].map((item) => (
             <li key={item} className="flex gap-2">
-              <span aria-hidden>✅</span>
-              <span className={item.startsWith('Jobs where') ? 'pt-[3px]' : item.startsWith('My strengths') ? 'pb-[18px]' : undefined}>{item}</span>
+<span aria-hidden className={item.startsWith('Jobs where') ? 'pt-[3px]' : undefined}>✅</span>
+  <span className={item.startsWith('Jobs where') ? 'pt-[3px]' : item.startsWith('My strengths') ? 'pb-[18px]' : undefined}>{item}</span>
             </li>
           ))}
         </ul>
