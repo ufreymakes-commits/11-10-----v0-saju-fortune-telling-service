@@ -105,6 +105,8 @@ const PREVIEW_REVIEWS: PreviewReview[] = [
   { id: 24, text: "This was extremely helpful and insightful. If you're going to purchase a detailed reading, I highly recommend choosing the Premium option. It really helped me understand myself better.", name: "Anonymous", country: "US", flag: "🇺🇸", date: "Jan 31, 2026" },
 ]
 
+const INITIAL_REVIEWS = 20
+
 interface PreviewContentProps {
   submissionId: string
 }
@@ -184,6 +186,7 @@ export function PreviewContent({ submissionId, cachedData }: PreviewContentProps
   const [isLoading, setIsLoading] = useState(!cachedData)
   const [error, setError] = useState<string | null>(null)
   const [limitMessage, setLimitMessage] = useState<string | null>(null)
+  const [reviewsExpanded, setReviewsExpanded] = useState(false)
   const [cardHelpOpen, setCardHelpOpen] = useState(false)
   const [gumihoLockedOpen, setGumihoLockedOpen] = useState(false)
   const [loadingMessageIndex, setLoadingMessageIndex] = useState(0)
@@ -640,57 +643,43 @@ export function PreviewContent({ submissionId, cachedData }: PreviewContentProps
         <p className="text-lg font-semibold text-foreground">we will stop running our service 😎</p>
       </div>
 
-      {/* Reviews Section - PC: 3 columns, Mobile: slider */}
-      <div>
-        <div className="hidden md:grid md:grid-cols-3 gap-3">
-          {PREVIEW_REVIEWS.map((review) => (
-            <div key={review.id} className="bg-card border border-border rounded-lg p-3">
-              {/* 5 Yellow Stars */}
-              <div className="flex gap-0.5 mb-2">
+      {/* Reviews: vertical list (same look as /start), 20 shown, then "See more reviews" */}
+      <div className="flex flex-col gap-3">
+        {(reviewsExpanded ? PREVIEW_REVIEWS : PREVIEW_REVIEWS.slice(0, INITIAL_REVIEWS)).map((review) => (
+          <div key={review.id} className="rounded-xl border border-white/10 bg-white/5 p-4">
+            <div className="mb-3 flex items-start justify-between gap-3">
+              <div className="flex items-start gap-2">
+                <span className="text-lg">{review.flag}</span>
+                <div>
+                  <p className="text-sm font-semibold text-white/90">{review.name}</p>
+                  {review.photo && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={review.photo} alt={`Photo from ${review.name}`} width={56} height={56} loading="lazy" decoding="async" className="mt-2 h-14 w-14 rounded-md object-cover" />
+                  )}
+                </div>
+              </div>
+              <div className="flex flex-shrink-0 items-center gap-0.5">
                 {[1, 2, 3, 4, 5].map((star) => (
-                  <svg key={star} className="w-3 h-3 text-yellow-400" fill="currentColor" viewBox="0 0 20 20">
-                    <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+                  <svg key={star} className="h-3 w-3 fill-current text-yellow-400" viewBox="0 0 20 20">
+                    <path d="M10 15l-5.878 3.09 1.123-6.545L.489 6.91l6.572-.955L10 0l2.939 5.955 6.572.955-4.756 4.635 1.123 6.545z" />
                   </svg>
                 ))}
               </div>
-              {review.photo && (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={review.photo} alt={`Photo from ${review.name}`} width={80} height={80} loading="lazy" decoding="async" className="mb-2 h-20 w-20 rounded-md object-cover" />
-              )}
-              <p className="text-xs text-foreground/80 leading-relaxed mb-2">{review.text}</p>
-              <div className="flex items-center justify-between">
-                <span className="text-[10px] text-foreground/70 font-medium">{review.name} {review.flag}</span>
-                {review.date && <span className="text-[10px] text-muted-foreground">{review.date}</span>}
-              </div>
             </div>
-          ))}
-        </div>
-        <div className="md:hidden overflow-x-auto pb-2">
-          <div className="flex gap-3 w-max">
-            {PREVIEW_REVIEWS.map((review) => (
-              <div key={review.id} className="bg-card border border-border rounded-lg p-3 w-72 flex-shrink-0">
-                {/* 5 Yellow Stars */}
-                <div className="flex gap-0.5 mb-2">
-                  {[1, 2, 3, 4, 5].map((star) => (
-                    <svg key={star} className="w-3 h-3 text-yellow-400" fill="currentColor" viewBox="0 0 20 20">
-                      <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
-                    </svg>
-                  ))}
-                </div>
-                {review.photo && (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={review.photo} alt={`Photo from ${review.name}`} width={80} height={80} loading="lazy" decoding="async" className="mb-2 h-20 w-20 rounded-md object-cover" />
-                )}
-                <p className="text-xs text-foreground/80 leading-relaxed mb-2">{review.text}</p>
-                <div className="flex items-center justify-between">
-                  <span className="text-[10px] text-foreground/70 font-medium">{review.name} {review.flag}</span>
-                  {review.date && <span className="text-[10px] text-muted-foreground">{review.date}</span>}
-                </div>
-              </div>
-            ))}
+            <p className="text-sm leading-relaxed text-white/70">{review.text}</p>
+            {review.date && <p className="mt-2 text-[11px] text-white/30">{review.date}</p>}
           </div>
-        </div>
+        ))}
       </div>
+      {!reviewsExpanded && PREVIEW_REVIEWS.length > INITIAL_REVIEWS && (
+        <button
+          type="button"
+          onClick={() => setReviewsExpanded(true)}
+          className="mt-4 w-full rounded-xl border border-white/15 py-3 text-sm text-white/60 transition-all hover:border-white/30 hover:text-white/90"
+        >
+          See more reviews
+        </button>
+      )}
 
       {/* How the reading is made */}
       <div className="mt-8 rounded-xl border border-primary/30 bg-card p-5 text-center">
