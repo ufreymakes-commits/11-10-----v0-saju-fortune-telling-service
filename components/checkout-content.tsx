@@ -8,7 +8,8 @@ import { Button } from '@/components/ui/button'
 import { ReportGuarantee } from '@/components/report-guarantee'
 import { Spinner } from '@/components/ui/spinner'
 import { CheckIcon, ShieldCheckIcon } from 'lucide-react'
-import { PRICE_USD } from '@/lib/payments/prices'
+import { DELUXE_ENABLED, OFFER_TIERS, type OfferTier } from '@/lib/payments/prices'
+import { PriceCountdown } from '@/components/price-countdown'
 import { eventIdFor, ttTrack, ttIdentifySubmission } from '@/lib/analytics/tiktok'
 import { NoPayPalAccountNote, PaymentRetryBanner } from '@/components/card-payment-help'
 import { hadCheckoutAttempt, markCheckoutAttempt, trackCheckoutIssue } from '@/lib/payments/checkout-issue'
@@ -24,6 +25,22 @@ function checkoutContext(): { via?: string; browser?: string } {
     return {}
   }
 }
+
+const TIER_CARDS: { id: OfferTier; name: string; badge?: string; items: string[] }[] = [
+  { id: 'basic', name: 'Basic', items: ['99 Facts Report'] },
+  {
+    id: 'standard',
+    name: 'Standard',
+    badge: 'Most popular',
+    items: ['99 Facts Report', '1:1 personal questions (3)', '2027 Snapshot'],
+  },
+  {
+    id: 'deluxe',
+    name: 'Deluxe',
+    badge: 'Best value',
+    items: ['99 Facts Report', '1:1 personal questions (3)', '2027 Snapshot', 'Lucky Element Bracelet (free shipping)'],
+  },
+]
 
 interface CheckoutContentProps {
   submissionId: string
@@ -42,12 +59,13 @@ export function CheckoutContent({ submissionId, name }: CheckoutContentProps) {
   const [couponCode, setCouponCode] = useState('')
   const [couponLoading, setCouponLoading] = useState(false)
   const [couponError, setCouponError] = useState<string | null>(null)
-  const [includeGumiho, setIncludeGumiho] = useState(false)
+  const [tier, setTier] = useState<OfferTier>('standard')
   // True when this buyer already tried to pay in this tab and is back here without a finished payment.
   const [showRetry, setShowRetry] = useState(false)
   const couponMode = couponCode.trim().length > 0
-  const gumihoSelected = includeGumiho && !couponMode
-  const totalLabel = gumihoSelected ? '$27.98' : '$19.99'
+  // A coupon code replaces the paid offer, so the tier cards are hidden and the order shows the report only.
+  const activeTier: OfferTier = couponMode ? 'basic' : tier
+  const totalLabel = `$${OFFER_TIERS[activeTier].price}`
 
   const handleCouponSubmit = async () => {
     if (!couponCode.trim()) return
@@ -122,7 +140,7 @@ export function CheckoutContent({ submissionId, name }: CheckoutContentProps) {
       const response = await fetch('/api/paypal/create-order', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ submissionId, includeGumiho: gumihoSelected, ...checkoutContext() })
+        body: JSON.stringify({ submissionId, tier: activeTier, ...checkoutContext() })
       })
       
       const data = await response.json()
@@ -152,8 +170,8 @@ export function CheckoutContent({ submissionId, name }: CheckoutContentProps) {
         ttTrack(
           'InitiateCheckout',
           {
-            contents: [{ content_id: '99-facts', content_type: 'product', content_name: '99 Facts Report' }],
-            value: Number(PRICE_USD),
+            contents: [{ content_id: `99-facts-${activeTier}`, content_type: 'product', content_name: `99 Facts Report (${activeTier})` }],
+            value: Number(OFFER_TIERS[activeTier].price),
             currency: 'USD',
           },
           eventIdFor(submissionId, 'InitiateCheckout'),
@@ -231,16 +249,15 @@ export function CheckoutContent({ submissionId, name }: CheckoutContentProps) {
             <p className="text-sm text-muted-foreground">Personalized Saju analysis</p>
           </div>
           <div className="text-right">
-            <p className="text-muted-foreground line-through text-sm">$39.99</p>
-            <p className="text-lg font-bold text-primary">$19.99</p>
+            <p className="text-muted-foreground line-through text-sm">${OFFER_TIERS[activeTier].strike}</p>
+            <p className="text-lg font-bold text-primary">${OFFER_TIERS[activeTier].price}</p>
           </div>
         </div>
         
-        {gumihoSelected && (
-          <div className="flex justify-between items-center text-sm mb-4">
-            <span className="text-foreground/80">1:1 Gumiho Questions + My 2027 Snapshot</span>
-            <span className="font-semibold text-primary">$7.99</span>
-          </div>
+        {!couponMode && activeTier !== 'basic' && (
+          <p className="mb-4 text-sm text-foreground/80">
+            Includes 1:1 Gumiho Questions + My 2027 Snapshot{activeTier === 'deluxe' ? ' + Lucky Element Bracelet (free shipping)' : ''}
+          </p>
         )}
 
         <div className="border-t border-border/30 pt-4 flex justify-between items-center">
@@ -291,55 +308,58 @@ export function CheckoutContent({ submissionId, name }: CheckoutContentProps) {
         </div>
       )}
 
-      {/* Gumiho 1:1 add-on */}
+      {/* 3-tier offer */}
       {!couponMode && (
-      <label
-        htmlFor="gumiho-addon"
-        className="block bg-card border border-border rounded-xl p-4 mb-4 cursor-pointer transition-colors has-[:checked]:border-primary has-[:checked]:bg-primary/5 has-[:checked]:ring-1 has-[:checked]:ring-primary/40 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring"
-      >
-        <span className="flex items-start gap-3">
-          <span className="-ml-2.5 -mt-2.5 flex h-11 w-11 flex-shrink-0 items-center justify-center">
-            <input
-              id="gumiho-addon"
-              type="checkbox"
-              checked={includeGumiho}
-              onChange={e => setIncludeGumiho(e.target.checked)}
-              disabled={isLoading}
-              className="h-5 w-5 accent-primary"
-            />
-          </span>
-          <span className="flex min-w-0 flex-1 flex-wrap items-start justify-between gap-x-3 gap-y-2">
-            <span className="block min-w-40 flex-1">
-              <span className="block text-base font-semibold leading-6 text-foreground">1:1 Gumiho Questions + My 2027 Snapshot</span>
-              <span className="block text-sm leading-snug text-muted-foreground">
-                3 personal questions &middot; plus your 2027 fortune summary
-              </span>
-              <span className="mt-1.5 inline-block rounded-full bg-gradient-to-r from-violet-700 via-fuchsia-700 to-pink-700 px-2.5 py-0.5 text-[11px] font-semibold leading-4 text-white">
-                Checkout-only price
-              </span>
-            </span>
-            <span className="flex-shrink-0 whitespace-nowrap text-right">
-              <span className="offer-price block text-2xl font-extrabold leading-7">$7.99</span>
-              <span className="block text-sm leading-snug text-muted-foreground line-through">$9.99</span>
-            </span>
-          </span>
-        </span>
-        <span className="mt-2 block text-sm leading-relaxed text-muted-foreground">
-          Later: <span className="line-through">$9.99</span>
-          {' \u2014 '}only in this checkout: $7.99
-        </span>
-        <span className="mt-1 block text-sm leading-relaxed text-muted-foreground">
-          You&apos;ll get your report first, then ask your 3 questions whenever you&apos;re ready.
-        </span>
-        <span className="mt-1.5 block text-xs leading-relaxed text-muted-foreground">
-          <span className="font-semibold text-foreground/80">Example questions</span>
-          <span className="block">✅ Stable job: should I stay or quit?</span>
-          <span className="block">✅ Melbourne or London: where will I do better?</span>
-        </span>
-        <span className="mt-1.5 block text-sm font-semibold leading-relaxed text-primary">
-          You won&apos;t regret it 😎
-        </span>
-      </label>
+        <div className="mb-4">
+          <PriceCountdown size="lg" className="mb-4" />
+          <div role="radiogroup" aria-label="Choose your report" className="space-y-3">
+            {TIER_CARDS.filter((c) => c.id !== 'deluxe' || DELUXE_ENABLED).map((c) => {
+              const t = OFFER_TIERS[c.id]
+              const selected = tier === c.id
+              const off = Math.round((1 - Number(t.price) / Number(t.strike)) * 100)
+              return (
+                <button
+                  key={c.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={selected}
+                  disabled={isLoading}
+                  onClick={() => setTier(c.id)}
+                  className={`relative block w-full rounded-xl border p-4 text-left transition-colors ${
+                    selected ? 'border-primary bg-primary/5 ring-1 ring-primary/40' : 'border-border bg-card'
+                  }`}
+                >
+                  {c.badge && (
+                    <span className="absolute -top-2.5 left-4 rounded-full bg-gradient-to-r from-violet-700 via-fuchsia-700 to-pink-700 px-2.5 py-0.5 text-[11px] font-semibold leading-4 text-white">
+                      {c.badge}
+                    </span>
+                  )}
+                  <span className="flex items-start gap-3">
+                    <span
+                      aria-hidden
+                      className={`mt-1 flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full border ${selected ? 'border-primary' : 'border-muted-foreground/40'}`}
+                    >
+                      {selected && <span className="h-2.5 w-2.5 rounded-full bg-primary" />}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-base font-semibold leading-6 text-foreground">{c.name}</span>
+                      <span className="mt-1 block space-y-0.5 text-sm leading-snug text-muted-foreground">
+                        {c.items.map((item) => (
+                          <span key={item} className="block">✅ {item}</span>
+                        ))}
+                      </span>
+                    </span>
+                    <span className="flex-shrink-0 whitespace-nowrap text-right">
+                      <span className="block text-sm leading-snug text-muted-foreground line-through">${t.strike}</span>
+                      <span className="offer-price block text-2xl font-extrabold leading-7">${t.price}</span>
+                      <span className="mt-0.5 inline-block rounded-full bg-red-500 px-1.5 py-0.5 text-[10px] font-bold text-white">{off}% OFF</span>
+                    </span>
+                  </span>
+                </button>
+              )
+            })}
+          </div>
+        </div>
       )}
 
       {/* PayPal Button */}
@@ -392,8 +412,7 @@ export function CheckoutContent({ submissionId, name }: CheckoutContentProps) {
               value={couponCode}
               onChange={e => {
                 setCouponCode(e.target.value)
-                if (e.target.value.trim()) setIncludeGumiho(false)
-              }}
+                              }}
               onKeyDown={e => e.key === 'Enter' && handleCouponSubmit()}
               placeholder="Enter coupon code"
               className="flex-1 bg-muted border border-border rounded-lg px-3 py-2 text-xs text-foreground placeholder:text-muted-foreground/40 focus:outline-none focus:ring-1 focus:ring-primary/40"

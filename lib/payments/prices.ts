@@ -6,3 +6,17 @@ export const COMPAT_PRICE_USD = '19.99'
 export const COMPAT_BUYER_PRICE_USD = '15.99'
 export const GUMIHO_PRICE_USD = '9.99'
 export const GUMIHO_ADDON_PRICE_USD = '7.99'
+
+// 3-tier offer on the checkout page. Prices are always computed on the server from the tier name.
+// Standard and Deluxe include the Gumiho 1:1 questions + 2027 Snapshot (payments.gumiho_addon = true).
+export type OfferTier = 'basic' | 'standard' | 'deluxe'
+export const OFFER_TIERS: Record<OfferTier, { price: string; strike: string; gumiho: boolean }> = {
+  basic: { price: '19.99', strike: '39.99', gumiho: false },
+  standard: { price: '29.99', strike: '59.97', gumiho: true },
+  deluxe: { price: '59.99', strike: '100.00', gumiho: true },
+}
+export function isOfferTier(value: unknown): value is OfferTier {
+  return value === 'basic' || value === 'standard' || value === 'deluxe'
+}
+// Deluxe (bracelet) stays hidden and refused until the coupon flow is tested and this is set to 'true'.
+export const DELUXE_ENABLED = process.env.NEXT_PUBLIC_DELUXE_ENABLED === 'true'

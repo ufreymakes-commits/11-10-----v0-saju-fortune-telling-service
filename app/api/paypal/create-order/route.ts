@@ -3,6 +3,7 @@ import { getPayPalConfig } from '@/lib/paypal'
 import { createAdminClient, createClient } from '@/lib/supabase/server'
 import { expectedTotalUsd, getPayPalAccessToken, settlePayment } from '@/lib/payments/paypal-orders'
 import { enqueueCheckoutAbandonByOrder, runInBackground } from '@/lib/email/queue'
+import { DELUXE_ENABLED, OFFER_TIERS, isOfferTier, type OfferTier } from '@/lib/payments/prices'
 
 function getBaseUrl(request: Request): string {
   const host = request.headers.get('host')
@@ -19,7 +20,7 @@ export const maxDuration = 60
 
 export async function POST(request: Request) {
   try {
-    const { submissionId, includeGumiho, via, browser } = await request.json()
+    const { submissionId, includeGumiho, tier, via, browser } = await request.json()
     const entryVia = typeof via === 'string' && /^(paypal|card)$/.test(via) ? via : 'direct'
     const entryBrowser = typeof browser === 'string' && /^[a-z-]{2,20}$/.test(browser) ? browser : 'unknown'
 
@@ -27,9 +28,17 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Missing submission ID' }, { status: 400 })
     }
 
-    // Only a boolean comes from the client; the price is always computed on the server.
-    const gumihoAddon = includeGumiho === true
-    const totalUsd = expectedTotalUsd(gumihoAddon)
+    // Only a tier name (or the legacy boolean) comes from the client; the price is always computed on the server.
+    let offerTier: OfferTier | null = null
+    if (tier !== undefined && tier !== null) {
+      if (!isOfferTier(tier)) return NextResponse.json({ error: 'Invalid offer' }, { status: 400 })
+      if (tier === 'deluxe' && !DELUXE_ENABLED) return NextResponse.json({ error: 'This offer is not available yet' }, { status: 400 })
+      offerTier = tier
+    }
+    // Legacy clients (page opened before the deploy) still send includeGumiho and get the old 19.99 / 27.98 prices.
+    const gumihoAddon = offerTier ? OFFER_TIERS[offerTier].gumiho : includeGumiho === true
+    const totalUsd = expectedTotalUsd(gumihoAddon, offerTier)
+    const tierLabel = offerTier === 'deluxe' ? ' + Ask the Gumiho 1:1 + 2027 Snapshot + Lucky Bracelet' : gumihoAddon ? ' + Ask the Gumiho 1:1' : ''
 
     const { clientId, clientSecret, apiUrl } = getPayPalConfig()
 
@@ -91,7 +100,7 @@ export async function POST(request: Request) {
       purchase_units: [
         {
           reference_id: submissionId,
-          description: `Sajume 99 Facts Birth Chart Report${gumihoAddon ? ' + Ask the Gumiho 1:1' : ''} for ${submission.name}`,
+          description: `Sajume 99 Facts Birth Chart Report${tierLabel} for ${submission.name}`,
           amount: {
             currency_code: 'USD',
             value: totalUsd,
@@ -134,6 +143,7 @@ export async function POST(request: Request) {
       currency: 'USD',
       status: 'pending',
       gumiho_addon: gumihoAddon,
+      offer_tier: offerTier,
       utm_source: submission.utm_source,
       utm_medium: submission.utm_medium,
       utm_campaign: submission.utm_campaign,
