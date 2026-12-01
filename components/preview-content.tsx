@@ -5,7 +5,8 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { ReportGuarantee } from '@/components/report-guarantee'
-import { CardHelpModal, NoPayPalAccountNote } from '@/components/card-payment-help'
+import { PriceCountdown } from '@/components/price-countdown'
+import { CardHelpModal } from '@/components/card-payment-help'
 import { GumihoLockedModal } from '@/components/gumiho-locked-modal'
 import { TypingUserCount } from '@/components/typing-user-count'
 import { LoadingVideoScreen } from '@/components/loading-video-screen'
@@ -66,12 +67,18 @@ function ShareButton() {
 }
 
 // Preview page reviews data with names and countries - sorted by most recent first
-const PREVIEW_REVIEWS = [
-  // Row 1 (id 0–16)
-  { id: 0,  text: "I started with the free facts first because I was skeptical and was surprised by how accurate the information I got back was, it was almost scary. I ended up getting the 99 facts and everything I been through and am currently going through was mentioned and it gave me a lot of clarity. Thank you so much for this! I've been lost trying to figure out a lot of things and this helped a lot.", name: "Jasmine S.", country: "NY, US", flag: "🇺🇸", date: "Apr 25, 2026" },
+type PreviewReview = { id: number; text: string; name: string; country: string; flag: string; date?: string; photo?: string }
+
+// The first 4 are photo reviews. Add `photo: '/images/reviews/<file>.jpg'` once a customer's real photo is received;
+// until then no photo box is rendered.
+const PREVIEW_REVIEWS: PreviewReview[] = [
+  { id: 200, text: "Very accurate absolutely loved my experience here🩵 my fortune was quite accurate I enjoyed my experience here", name: "Nadia Sampson", country: "US", flag: "🇺🇸", date: "Dec 1, 2025", photo: "/images/reviews/nadia.jpg" },
+  { id: 201, text: "I highly recommend getting your Saju report through Sajume. Sajume was new to me and I'm very fortunate that I was able to do all three readings! You can clearly see their expertise in Saju readings through their meticulous reports. It's important to know that these readings are not meant to put you in a box but they are a frame of reference and a good resource to reflect upon yourself.", name: "Bienna Lapuz-Tran", country: "US", flag: "🇺🇸", date: "Dec 28, 2025", photo: "/images/reviews/bienna.jpg" },
   { id: 100, text: "My JAW dropped! I was so shocked to see how much everything aligned. This reading was like none other.", name: "Salina Chang", country: "US", flag: "🇺🇸", date: "May 7, 2026" },
-  { id: 101, text: "Wow almost every single point of the 99 facts was spot on. Will be purchasing more reports in the future.", name: "Mika", country: "Philippines", flag: "🇵🇭", date: "May 7, 2026" },
   { id: 102, text: "was abit skeptical at first but i decided to give it a try, and the reading turns out to be pretty accurate (more accurate than some of the fortune tellers i go to) and honestly, this is worth giving it a try to find out about ur fortune reading!", name: "Joey Chua", country: "Singapore", flag: "🇸🇬", date: "May 6, 2026" },
+  { id: 0,  text: "I started with the free facts first because I was skeptical and was surprised by how accurate the information I got back was, it was almost scary. I ended up getting the 99 facts and everything I been through and am currently going through was mentioned and it gave me a lot of clarity. Thank you so much for this! I've been lost trying to figure out a lot of things and this helped a lot.", name: "Jasmine S.", country: "NY, US", flag: "🇺🇸", date: "Apr 25, 2026" },
+  // Row 1 (id 0–16)
+  { id: 101, text: "Wow almost every single point of the 99 facts was spot on. Will be purchasing more reports in the future.", name: "Mika", country: "Philippines", flag: "🇵🇭", date: "May 7, 2026" },
   { id: 1,  text: "I received the free Facts First, due to worry that this was going to be a bit like a scam. Once I read through the free facts, I was intrigued and purchased the 99 Report. I'm glad I did. There's so much in here and I felt called out, lol. I really was shocked at how accurately it read me. A few of the facts are accurate to even now, and I can clearly look back at the past when the facts mentioned specific years. It's uncanny and I'm impressed!", name: "Emily W", country: "NY, US", flag: "🇺🇸", date: "Apr 16, 01:01 AM" },
   { id: 2,  text: "I really enjoyed reading this Saju packet. The fact-based format made it feel engaging, personal, and easy to connect with. I began highlighting the points that felt accurate, but quickly realized I had highlighted almost every page. I would highly recommend this for anyone curious about self-discovery or looking for clarity and encouragement about their life path.", name: "Hannah", country: "LA, US", flag: "🇺🇸", date: "Apr 10, 02:26 PM" },
   { id: 3,  text: "This was great insight. I definitely felt some feeling were validated.", name: "Jessica", country: "Chicago, US", flag: "🇺🇸", date: "Apr 1, 08:52 AM" },
@@ -98,6 +105,8 @@ const PREVIEW_REVIEWS = [
   { id: 23, text: "I did this on a whim and received the full report within 30 min. It was eerily accurate, just as advertised. I've been to multiple different fortune tellers and not one of them has given me actual timelines. Sajume was able to accurately pinpoint the year which key events had happened in my past. How!! Sajume also listed out which upcoming years will be important too. If you're on the fence, I definitely recommend getting a report.", name: "Yvonne", country: "LA, US", flag: "🇺🇸", date: "Mar 18, 10:26 PM" },
   { id: 24, text: "This was extremely helpful and insightful. If you're going to purchase a detailed reading, I highly recommend choosing the Premium option. It really helped me understand myself better.", name: "Anonymous", country: "US", flag: "🇺🇸", date: "Jan 31, 2026" },
 ]
+
+const INITIAL_REVIEWS = 21
 
 interface PreviewContentProps {
   submissionId: string
@@ -178,6 +187,7 @@ export function PreviewContent({ submissionId, cachedData }: PreviewContentProps
   const [isLoading, setIsLoading] = useState(!cachedData)
   const [error, setError] = useState<string | null>(null)
   const [limitMessage, setLimitMessage] = useState<string | null>(null)
+  const [reviewsExpanded, setReviewsExpanded] = useState(false)
   const [cardHelpOpen, setCardHelpOpen] = useState(false)
   const [gumihoLockedOpen, setGumihoLockedOpen] = useState(false)
   const [loadingMessageIndex, setLoadingMessageIndex] = useState(0)
@@ -526,6 +536,8 @@ export function PreviewContent({ submissionId, cachedData }: PreviewContentProps
 
       {/* CTA Section */}
       <div className="bg-card border border-primary/40 rounded-2xl p-5 text-center shadow-lg shadow-primary/10">
+        <PriceCountdown size="sm" className="mb-3" />
+
         <div className="relative w-12 h-12 mx-auto mb-3 animate-float">
           <Image
             src="/images/mascot-main.png"
@@ -559,7 +571,7 @@ export function PreviewContent({ submissionId, cachedData }: PreviewContentProps
         <div className="flex items-center justify-center gap-2 mb-3">
           <span className="text-muted-foreground line-through decoration-red-500 text-xs">$39.99</span>
           <span className="text-xl font-bold bg-gradient-to-r from-purple-500 to-fuchsia-500 bg-clip-text text-transparent">Now ${PRICE_USD}</span>
-          <span className="text-[10px] font-bold bg-red-500 text-white px-1.5 py-0.5 rounded-full">50% OFF</span>
+          <span className="text-lg font-extrabold leading-none bg-red-500 text-white px-2 py-0.5 rounded-full">50% OFF</span>
         </div>
         
         <Link href={`/checkout/${submissionId}?via=paypal`}>
@@ -590,7 +602,6 @@ export function PreviewContent({ submissionId, cachedData }: PreviewContentProps
           />
         </div>
         <ReportGuarantee tone="light" className="mx-auto mt-3 max-w-xs" />
-        <NoPayPalAccountNote className="mx-auto mt-2 max-w-xs" />
       </div>
       
       {/* Price comparison */}
@@ -635,49 +646,41 @@ export function PreviewContent({ submissionId, cachedData }: PreviewContentProps
         <p className="text-lg font-semibold text-foreground">we will stop running our service 😎</p>
       </div>
 
-      {/* Reviews Section - PC: 3 columns, Mobile: slider */}
-      <div>
-        <div className="hidden md:grid md:grid-cols-3 gap-3">
-          {PREVIEW_REVIEWS.map((review) => (
-            <div key={review.id} className="bg-card border border-border rounded-lg p-3">
-              {/* 5 Yellow Stars */}
-              <div className="flex gap-0.5 mb-2">
+      {/* Reviews: vertical list (same look as /start), 20 shown, then "See more reviews" */}
+      <div className="flex flex-col gap-3">
+        {(reviewsExpanded ? PREVIEW_REVIEWS : PREVIEW_REVIEWS.slice(0, INITIAL_REVIEWS)).map((review) => (
+          <div key={review.id} className="rounded-xl border border-violet-200/70 bg-white/55 p-4 shadow-sm backdrop-blur-sm">
+            <div className="mb-3">
+              <p className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
+                <span>{review.name}</span>
+                <span className="text-base leading-none">{review.flag}</span>
+              </p>
+              <div className="mt-1 flex items-center gap-0.5">
                 {[1, 2, 3, 4, 5].map((star) => (
-                  <svg key={star} className="w-3 h-3 text-yellow-400" fill="currentColor" viewBox="0 0 20 20">
-                    <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+                  <svg key={star} className="h-3.5 w-3.5 fill-current text-yellow-400" viewBox="0 0 20 20">
+                    <path d="M10 15l-5.878 3.09 1.123-6.545L.489 6.91l6.572-.955L10 0l2.939 5.955 6.572.955-4.756 4.635 1.123 6.545z" />
                   </svg>
                 ))}
               </div>
-              <p className="text-xs text-foreground/80 leading-relaxed mb-2">{review.text}</p>
-              <div className="flex items-center justify-between">
-                <span className="text-[10px] text-foreground/70 font-medium">{review.name} {review.flag}</span>
-                <span className="text-[10px] text-muted-foreground">{review.date}</span>
-              </div>
             </div>
-          ))}
-        </div>
-        <div className="md:hidden overflow-x-auto pb-2">
-          <div className="flex gap-3 w-max">
-            {PREVIEW_REVIEWS.map((review) => (
-              <div key={review.id} className="bg-card border border-border rounded-lg p-3 w-72 flex-shrink-0">
-                {/* 5 Yellow Stars */}
-                <div className="flex gap-0.5 mb-2">
-                  {[1, 2, 3, 4, 5].map((star) => (
-                    <svg key={star} className="w-3 h-3 text-yellow-400" fill="currentColor" viewBox="0 0 20 20">
-                      <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
-                    </svg>
-                  ))}
-                </div>
-                <p className="text-xs text-foreground/80 leading-relaxed mb-2">{review.text}</p>
-                <div className="flex items-center justify-between">
-                  <span className="text-[10px] text-foreground/70 font-medium">{review.name} {review.flag}</span>
-                  <span className="text-[10px] text-muted-foreground">{review.date}</span>
-                </div>
-              </div>
-            ))}
+            {review.photo && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={review.photo} alt={`Photo from ${review.name}`} width={88} height={88} loading="lazy" decoding="async" className="mb-3 h-[88px] w-[88px] rounded-lg object-cover" />
+            )}
+            <p className="text-sm leading-relaxed text-foreground/80">{review.text}</p>
+            {review.date && <p className="mt-2 text-[11px] text-muted-foreground">{review.date}</p>}
           </div>
-        </div>
+        ))}
       </div>
+      {!reviewsExpanded && PREVIEW_REVIEWS.length > INITIAL_REVIEWS && (
+        <button
+          type="button"
+          onClick={() => setReviewsExpanded(true)}
+          className="mt-4 w-full rounded-xl border border-violet-300 bg-violet-100/70 py-3 text-sm font-semibold text-violet-700 shadow-sm transition-colors hover:bg-violet-100"
+        >
+          + See more reviews
+        </button>
+      )}
 
       {/* How the reading is made */}
       <div className="mt-8 rounded-xl border border-primary/30 bg-card p-5 text-center">
