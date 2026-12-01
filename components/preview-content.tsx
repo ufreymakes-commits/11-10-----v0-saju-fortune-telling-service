@@ -649,12 +649,12 @@ export function PreviewContent({ submissionId, cachedData }: PreviewContentProps
       {/* Reviews: vertical list (same look as /start), 20 shown, then "See more reviews" */}
       <div className="flex flex-col gap-3">
         {(reviewsExpanded ? PREVIEW_REVIEWS : PREVIEW_REVIEWS.slice(0, INITIAL_REVIEWS)).map((review) => (
-          <div key={review.id} className="rounded-xl border border-white/10 bg-white/5 p-4">
+          <div key={review.id} className="rounded-xl border border-border bg-card p-4">
             <div className="mb-3 flex items-start justify-between gap-3">
               <div className="flex items-start gap-2">
                 <span className="text-lg">{review.flag}</span>
                 <div>
-                  <p className="text-sm font-semibold text-white/90">{review.name}</p>
+                  <p className="text-sm font-semibold text-foreground">{review.name}</p>
                   {review.photo && (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={review.photo} alt={`Photo from ${review.name}`} width={56} height={56} loading="lazy" decoding="async" className="mt-2 h-14 w-14 rounded-md object-cover" />
@@ -669,8 +669,8 @@ export function PreviewContent({ submissionId, cachedData }: PreviewContentProps
                 ))}
               </div>
             </div>
-            <p className="text-sm leading-relaxed text-white/70">{review.text}</p>
-            {review.date && <p className="mt-2 text-[11px] text-white/30">{review.date}</p>}
+            <p className="text-sm leading-relaxed text-foreground/80">{review.text}</p>
+            {review.date && <p className="mt-2 text-[11px] text-muted-foreground">{review.date}</p>}
           </div>
         ))}
       </div>
@@ -678,7 +678,7 @@ export function PreviewContent({ submissionId, cachedData }: PreviewContentProps
         <button
           type="button"
           onClick={() => setReviewsExpanded(true)}
-          className="mt-4 w-full rounded-xl border border-white/15 py-3 text-sm text-white/60 transition-all hover:border-white/30 hover:text-white/90"
+          className="mt-4 w-full rounded-xl border border-border py-3 text-sm text-foreground/70 transition-all hover:text-foreground"
         >
           See more reviews
         </button>
