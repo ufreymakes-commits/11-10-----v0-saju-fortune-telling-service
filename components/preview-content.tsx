@@ -536,7 +536,7 @@ export function PreviewContent({ submissionId, cachedData }: PreviewContentProps
 
       {/* CTA Section */}
       <div className="bg-card border border-primary/40 rounded-2xl p-5 text-center shadow-lg shadow-primary/10">
-        <PriceCountdown size="sm" className="mx-auto mb-2 max-w-xs" />
+        <PriceCountdown size="sm" className="mb-3" />
 
         <div className="relative w-12 h-12 mx-auto mb-3 animate-float">
           <Image
