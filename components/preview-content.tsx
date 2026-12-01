@@ -66,12 +66,18 @@ function ShareButton() {
 }
 
 // Preview page reviews data with names and countries - sorted by most recent first
-const PREVIEW_REVIEWS = [
-  // Row 1 (id 0–16)
-  { id: 0,  text: "I started with the free facts first because I was skeptical and was surprised by how accurate the information I got back was, it was almost scary. I ended up getting the 99 facts and everything I been through and am currently going through was mentioned and it gave me a lot of clarity. Thank you so much for this! I've been lost trying to figure out a lot of things and this helped a lot.", name: "Jasmine S.", country: "NY, US", flag: "🇺🇸", date: "Apr 25, 2026" },
+type PreviewReview = { id: number; text: string; name: string; country: string; flag: string; date?: string; photo?: string }
+
+// The first 4 are photo reviews. Add `photo: '/images/reviews/<file>.jpg'` once a customer's real photo is received;
+// until then no photo box is rendered.
+const PREVIEW_REVIEWS: PreviewReview[] = [
+  { id: 200, text: "Very accurate absolutely loved my experience here🩵 my fortune was quite accurate I enjoyed my experience here", name: "Nadia Sampson", country: "US", flag: "🇺🇸", date: "Dec 1, 2025" },
+  { id: 201, text: "I highly recommend getting your Saju report through Sajume. Sajume was new to me and I'm very fortunate that I was able to do all three readings! You can clearly see their expertise in Saju readings through their meticulous reports. It's important to know that these readings are not meant to put you in a box but they are a frame of reference and a good resource to reflect upon yourself.", name: "Bienna Lapuz-Tran", country: "US", flag: "🇺🇸" },
   { id: 100, text: "My JAW dropped! I was so shocked to see how much everything aligned. This reading was like none other.", name: "Salina Chang", country: "US", flag: "🇺🇸", date: "May 7, 2026" },
-  { id: 101, text: "Wow almost every single point of the 99 facts was spot on. Will be purchasing more reports in the future.", name: "Mika", country: "Philippines", flag: "🇵🇭", date: "May 7, 2026" },
   { id: 102, text: "was abit skeptical at first but i decided to give it a try, and the reading turns out to be pretty accurate (more accurate than some of the fortune tellers i go to) and honestly, this is worth giving it a try to find out about ur fortune reading!", name: "Joey Chua", country: "Singapore", flag: "🇸🇬", date: "May 6, 2026" },
+  { id: 0,  text: "I started with the free facts first because I was skeptical and was surprised by how accurate the information I got back was, it was almost scary. I ended up getting the 99 facts and everything I been through and am currently going through was mentioned and it gave me a lot of clarity. Thank you so much for this! I've been lost trying to figure out a lot of things and this helped a lot.", name: "Jasmine S.", country: "NY, US", flag: "🇺🇸", date: "Apr 25, 2026" },
+  // Row 1 (id 0–16)
+  { id: 101, text: "Wow almost every single point of the 99 facts was spot on. Will be purchasing more reports in the future.", name: "Mika", country: "Philippines", flag: "🇵🇭", date: "May 7, 2026" },
   { id: 1,  text: "I received the free Facts First, due to worry that this was going to be a bit like a scam. Once I read through the free facts, I was intrigued and purchased the 99 Report. I'm glad I did. There's so much in here and I felt called out, lol. I really was shocked at how accurately it read me. A few of the facts are accurate to even now, and I can clearly look back at the past when the facts mentioned specific years. It's uncanny and I'm impressed!", name: "Emily W", country: "NY, US", flag: "🇺🇸", date: "Apr 16, 01:01 AM" },
   { id: 2,  text: "I really enjoyed reading this Saju packet. The fact-based format made it feel engaging, personal, and easy to connect with. I began highlighting the points that felt accurate, but quickly realized I had highlighted almost every page. I would highly recommend this for anyone curious about self-discovery or looking for clarity and encouragement about their life path.", name: "Hannah", country: "LA, US", flag: "🇺🇸", date: "Apr 10, 02:26 PM" },
   { id: 3,  text: "This was great insight. I definitely felt some feeling were validated.", name: "Jessica", country: "Chicago, US", flag: "🇺🇸", date: "Apr 1, 08:52 AM" },
@@ -647,10 +653,14 @@ export function PreviewContent({ submissionId, cachedData }: PreviewContentProps
                   </svg>
                 ))}
               </div>
+              {review.photo && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={review.photo} alt={`Photo from ${review.name}`} width={80} height={80} loading="lazy" decoding="async" className="mb-2 h-20 w-20 rounded-md object-cover" />
+              )}
               <p className="text-xs text-foreground/80 leading-relaxed mb-2">{review.text}</p>
               <div className="flex items-center justify-between">
                 <span className="text-[10px] text-foreground/70 font-medium">{review.name} {review.flag}</span>
-                <span className="text-[10px] text-muted-foreground">{review.date}</span>
+                {review.date && <span className="text-[10px] text-muted-foreground">{review.date}</span>}
               </div>
             </div>
           ))}
@@ -667,10 +677,14 @@ export function PreviewContent({ submissionId, cachedData }: PreviewContentProps
                     </svg>
                   ))}
                 </div>
+                {review.photo && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={review.photo} alt={`Photo from ${review.name}`} width={80} height={80} loading="lazy" decoding="async" className="mb-2 h-20 w-20 rounded-md object-cover" />
+                )}
                 <p className="text-xs text-foreground/80 leading-relaxed mb-2">{review.text}</p>
                 <div className="flex items-center justify-between">
                   <span className="text-[10px] text-foreground/70 font-medium">{review.name} {review.flag}</span>
-                  <span className="text-[10px] text-muted-foreground">{review.date}</span>
+                  {review.date && <span className="text-[10px] text-muted-foreground">{review.date}</span>}
                 </div>
               </div>
             ))}
