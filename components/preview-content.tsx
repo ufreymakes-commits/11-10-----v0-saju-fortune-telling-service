@@ -106,7 +106,7 @@ const PREVIEW_REVIEWS: PreviewReview[] = [
   { id: 24, text: "This was extremely helpful and insightful. If you're going to purchase a detailed reading, I highly recommend choosing the Premium option. It really helped me understand myself better.", name: "Anonymous", country: "US", flag: "🇺🇸", date: "Jan 31, 2026" },
 ]
 
-const INITIAL_REVIEWS = 20
+const INITIAL_REVIEWS = 21
 
 interface PreviewContentProps {
   submissionId: string
@@ -650,14 +650,14 @@ export function PreviewContent({ submissionId, cachedData }: PreviewContentProps
       <div className="flex flex-col gap-3">
         {(reviewsExpanded ? PREVIEW_REVIEWS : PREVIEW_REVIEWS.slice(0, INITIAL_REVIEWS)).map((review) => (
           <div key={review.id} className="rounded-xl border border-violet-200/70 bg-white/55 p-4 shadow-sm backdrop-blur-sm">
-            <div className="mb-3 flex items-center justify-between gap-3">
+            <div className="mb-3">
               <p className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
                 <span>{review.name}</span>
                 <span className="text-base leading-none">{review.flag}</span>
               </p>
-              <div className="flex flex-shrink-0 items-center gap-0.5">
+              <div className="mt-1 flex items-center gap-0.5">
                 {[1, 2, 3, 4, 5].map((star) => (
-                  <svg key={star} className="h-3 w-3 fill-current text-yellow-400" viewBox="0 0 20 20">
+                  <svg key={star} className="h-3.5 w-3.5 fill-current text-yellow-400" viewBox="0 0 20 20">
                     <path d="M10 15l-5.878 3.09 1.123-6.545L.489 6.91l6.572-.955L10 0l2.939 5.955 6.572.955-4.756 4.635 1.123 6.545z" />
                   </svg>
                 ))}
@@ -676,9 +676,9 @@ export function PreviewContent({ submissionId, cachedData }: PreviewContentProps
         <button
           type="button"
           onClick={() => setReviewsExpanded(true)}
-          className="mt-4 w-full rounded-xl border border-border py-3 text-sm text-foreground/70 transition-all hover:text-foreground"
+          className="mt-4 w-full rounded-xl border border-violet-300 bg-violet-100/70 py-3 text-sm font-semibold text-violet-700 shadow-sm transition-colors hover:bg-violet-100"
         >
-          See more reviews
+          + See more reviews
         </button>
       )}
 
