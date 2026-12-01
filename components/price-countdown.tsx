@@ -34,7 +34,7 @@ export function PriceCountdown({ size = 'sm', className = '' }: { size?: 'sm' | 
       aria-label="Time left before the price increase"
     >
       <p className={`font-semibold text-white ${large ? 'text-base' : 'text-[13px]'}`}>
-        🚨 Price increase confirmed after December 🚨
+        🚨 The price will go up soon 🚨
       </p>
       <div className={`flex items-start justify-center ${large ? 'mt-2 gap-2' : 'mt-1.5 gap-1.5'}`}>
         {units.map((u, i) => (
