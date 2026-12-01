@@ -528,7 +528,7 @@ export function PreviewContent({ submissionId, cachedData }: PreviewContentProps
 
       {/* CTA intro text - outside the card */}
       <div className="text-center mb-4">
-        <p className="text-xs text-foreground/80 leading-relaxed text-balance">
+        <p className="text-sm text-foreground/80 leading-relaxed text-balance">
           We found where you shine in work and who you flow with in love. Unlock your <strong>cheat-code report</strong> for your <strong>best-case scenario!</strong>
         </p>
       </div>
@@ -568,7 +568,7 @@ export function PreviewContent({ submissionId, cachedData }: PreviewContentProps
         </ul>
         
         <div className="flex items-center justify-center gap-2 mb-3">
-          <span className="text-muted-foreground line-through decoration-red-500 text-xs">$39.99</span>
+          <span className="pt-px text-muted-foreground line-through decoration-red-500 text-xs">$39.99</span>
           <span className="text-xl font-bold bg-gradient-to-r from-purple-500 to-fuchsia-500 bg-clip-text text-transparent">Now ${PRICE_USD}</span>
           <span className="text-lg font-extrabold leading-none bg-red-500 text-white px-2 py-0.5 rounded-full">50% OFF</span>
         </div>
