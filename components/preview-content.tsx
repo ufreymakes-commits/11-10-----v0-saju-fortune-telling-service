@@ -646,18 +646,12 @@ export function PreviewContent({ submissionId, cachedData }: PreviewContentProps
       {/* Reviews: vertical list (same look as /start), 20 shown, then "See more reviews" */}
       <div className="flex flex-col gap-3">
         {(reviewsExpanded ? PREVIEW_REVIEWS : PREVIEW_REVIEWS.slice(0, INITIAL_REVIEWS)).map((review) => (
-          <div key={review.id} className="rounded-xl border border-border bg-card p-4">
-            <div className="mb-3 flex items-start justify-between gap-3">
-              <div className="flex items-start gap-2">
-                <span className="text-lg">{review.flag}</span>
-                <div>
-                  <p className="text-sm font-semibold text-foreground">{review.name}</p>
-                  {review.photo && (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={review.photo} alt={`Photo from ${review.name}`} width={56} height={56} loading="lazy" decoding="async" className="mt-2 h-14 w-14 rounded-md object-cover" />
-                  )}
-                </div>
-              </div>
+          <div key={review.id} className="rounded-xl border border-violet-200/70 bg-white/55 p-4 shadow-sm backdrop-blur-sm">
+            <div className="mb-3 flex items-center justify-between gap-3">
+              <p className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
+                <span>{review.name}</span>
+                <span className="text-base leading-none">{review.flag}</span>
+              </p>
               <div className="flex flex-shrink-0 items-center gap-0.5">
                 {[1, 2, 3, 4, 5].map((star) => (
                   <svg key={star} className="h-3 w-3 fill-current text-yellow-400" viewBox="0 0 20 20">
@@ -666,6 +660,10 @@ export function PreviewContent({ submissionId, cachedData }: PreviewContentProps
                 ))}
               </div>
             </div>
+            {review.photo && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={review.photo} alt={`Photo from ${review.name}`} width={88} height={88} loading="lazy" decoding="async" className="mb-3 h-[88px] w-[88px] rounded-lg object-cover" />
+            )}
             <p className="text-sm leading-relaxed text-foreground/80">{review.text}</p>
             {review.date && <p className="mt-2 text-[11px] text-muted-foreground">{review.date}</p>}
           </div>
