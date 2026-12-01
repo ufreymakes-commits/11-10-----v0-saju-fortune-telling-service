@@ -5,6 +5,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { ReportGuarantee } from '@/components/report-guarantee'
+import { PriceCountdown } from '@/components/price-countdown'
 import { CardHelpModal } from '@/components/card-payment-help'
 import { GumihoLockedModal } from '@/components/gumiho-locked-modal'
 import { TypingUserCount } from '@/components/typing-user-count'
@@ -544,6 +545,8 @@ export function PreviewContent({ submissionId, cachedData }: PreviewContentProps
           />
         </div>
         
+        <PriceCountdown size="sm" className="mx-auto mb-3 max-w-xs" />
+
         <h3 className="text-2xl font-bold text-gradient mb-0">
           Unlock 99 Secret Facts!
         </h3>
