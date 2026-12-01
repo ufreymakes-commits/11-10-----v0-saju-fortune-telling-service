@@ -5,7 +5,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { ReportGuarantee } from '@/components/report-guarantee'
-import { CardHelpModal, NoPayPalAccountNote } from '@/components/card-payment-help'
+import { CardHelpModal } from '@/components/card-payment-help'
 import { GumihoLockedModal } from '@/components/gumiho-locked-modal'
 import { TypingUserCount } from '@/components/typing-user-count'
 import { LoadingVideoScreen } from '@/components/loading-video-screen'
@@ -559,7 +559,7 @@ export function PreviewContent({ submissionId, cachedData }: PreviewContentProps
         <div className="flex items-center justify-center gap-2 mb-3">
           <span className="text-muted-foreground line-through decoration-red-500 text-xs">$39.99</span>
           <span className="text-xl font-bold bg-gradient-to-r from-purple-500 to-fuchsia-500 bg-clip-text text-transparent">Now ${PRICE_USD}</span>
-          <span className="text-[10px] font-bold bg-red-500 text-white px-1.5 py-0.5 rounded-full">50% OFF</span>
+          <span className="text-xl font-extrabold leading-none bg-red-500 text-white px-2.5 py-1 rounded-full">50% OFF</span>
         </div>
         
         <Link href={`/checkout/${submissionId}?via=paypal`}>
@@ -590,7 +590,6 @@ export function PreviewContent({ submissionId, cachedData }: PreviewContentProps
           />
         </div>
         <ReportGuarantee tone="light" className="mx-auto mt-3 max-w-xs" />
-        <NoPayPalAccountNote className="mx-auto mt-2 max-w-xs" />
       </div>
       
       {/* Price comparison */}
