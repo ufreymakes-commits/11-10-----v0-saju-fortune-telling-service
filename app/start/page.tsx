@@ -10,6 +10,7 @@ import { sharedOpenGraph, sharedTwitter } from '@/lib/metadata'
 import { Marquee } from '@/components/marquee'
 import { DataBasedTrust } from '@/components/data-based-trust'
 import { CharacterSlider } from '@/components/character-slider'
+import { ReviewLinkButton } from '@/components/review-link-button'
 
 export const metadata = {
   title: 'Enter Your Birth Info - Sajume',
@@ -274,6 +275,7 @@ export default function StartPage() {
             >
               May I help you with the issue?
             </button>
+            <ReviewLinkButton className="px-4 py-2 bg-white/10 border border-white/30 text-white text-xs font-semibold rounded hover:bg-white/20 hover:border-white/50 transition-all" />
             <p className="text-[11px] text-white/60">Business: hello@sajume.com</p>
           </div>
         </div>

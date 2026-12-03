@@ -7,6 +7,7 @@ import { DataBasedTrust } from '@/components/data-based-trust'
 import { WaitlistNotify } from '@/components/waitlist-notify'
 import { AskGumihoProductCard } from '@/components/ask-gumiho-product-card'
 import { POLICIES } from '@/lib/policies'
+import { ReviewLinkButton } from '@/components/review-link-button'
 
 // 텍스트 기반 리뷰 데이터 (preview-content와 동일)
 const TEXT_REVIEWS = [
@@ -416,6 +417,7 @@ src="/images/shopify-logo.png"
             >
               May I help you with the issue?
             </button>
+            <ReviewLinkButton className="px-4 py-2 bg-white/10 border border-white/20 text-white text-xs font-semibold rounded hover:bg-white/20 hover:border-white/40 transition-all" />
             <p className="text-xs text-white/30">Business: hello@sajume.com</p>
           </div>
           <nav aria-label="Store policies" className="mt-5 px-4">
