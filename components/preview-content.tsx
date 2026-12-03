@@ -740,10 +740,8 @@ export function PreviewContent({ submissionId, cachedData }: PreviewContentProps
           >
             May I help you with the issue?
           </button>
-          <div className="flex flex-wrap items-center justify-center gap-2">
-            <ReviewLinkButton className="px-3 py-2 bg-primary/20 border border-primary/40 text-foreground text-[11.5px] font-semibold rounded hover:bg-primary/30 hover:border-primary/60 transition-all whitespace-nowrap" />
-            <AmbassadorApplyButton className="px-3 py-2 bg-primary/20 border border-primary/40 text-foreground text-[11.5px] font-semibold rounded hover:bg-primary/30 hover:border-primary/60 transition-all whitespace-nowrap" />
-          </div>
+          <ReviewLinkButton className="px-4 py-2 bg-primary/20 border border-primary/40 text-foreground text-xs font-semibold rounded hover:bg-primary/30 hover:border-primary/60 transition-all" />
+          <AmbassadorApplyButton className="px-4 py-2 bg-primary/20 border border-primary/40 text-foreground text-xs font-semibold rounded hover:bg-primary/30 hover:border-primary/60 transition-all" />
           <p className="text-[10px] text-muted-foreground/50">
             Business: hello@sajume.com
           </p>
