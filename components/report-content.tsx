@@ -9,8 +9,6 @@ import type { Submission, Fact, SajuData } from '@/lib/types'
 import { CheckCircleIcon, SparklesIcon, BriefcaseIcon, HeartIcon, CompassIcon, LinkIcon, CheckIcon } from 'lucide-react'
 import { getDayMasterCharacter } from '@/lib/day-master-characters'
 import { track } from '@/hooks/use-track'
-import { ReviewLinkButton } from '@/components/review-link-button'
-import { AmbassadorApplyButton } from '@/components/ambassador-apply-button'
 
 interface ReportContentProps {
   submission: Submission
@@ -431,8 +429,6 @@ export function ReportContent({ submission, cachedSections = {} }: ReportContent
           >
             May I help you with the issue?
           </button>
-          <ReviewLinkButton className="px-4 py-2 bg-primary/20 border border-primary/40 text-foreground text-xs font-semibold rounded hover:bg-primary/30 hover:border-primary/60 transition-all" />
-          <AmbassadorApplyButton className="px-4 py-2 bg-primary/20 border border-primary/40 text-foreground text-xs font-semibold rounded hover:bg-primary/30 hover:border-primary/60 transition-all" />
           <p className="text-[10px] text-muted-foreground/50">
             Business: hello@sajume.com
           </p>
