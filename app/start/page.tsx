@@ -276,8 +276,10 @@ export default function StartPage() {
             >
               May I help you with the issue?
             </button>
-            <ReviewLinkButton className="px-4 py-2 bg-white/10 border border-white/30 text-white text-xs font-semibold rounded hover:bg-white/20 hover:border-white/50 transition-all" />
-            <AmbassadorApplyButton className="px-4 py-2 bg-white/10 border border-white/30 text-white text-xs font-semibold rounded hover:bg-white/20 hover:border-white/50 transition-all" />
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              <ReviewLinkButton className="px-3 py-2 bg-white/10 border border-white/30 text-white text-[11.5px] font-semibold rounded hover:bg-white/20 hover:border-white/50 transition-all whitespace-nowrap" />
+              <AmbassadorApplyButton className="px-3 py-2 bg-white/10 border border-white/30 text-white text-[11.5px] font-semibold rounded hover:bg-white/20 hover:border-white/50 transition-all whitespace-nowrap" />
+            </div>
             <p className="text-[11px] text-white/60">Business: hello@sajume.com</p>
           </div>
         </div>
