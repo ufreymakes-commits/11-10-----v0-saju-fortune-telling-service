@@ -18,8 +18,6 @@ import { LockIcon, Share2Icon, CheckIcon } from 'lucide-react'
 import { PRICE_USD } from '@/lib/payments/prices'
 import { focusYearFor } from '@/lib/report-year'
 import { eventIdFor, fireOnce, ttTrack, ttIdentifySubmission } from '@/lib/analytics/tiktok'
-import { ReviewLinkButton } from '@/components/review-link-button'
-import { AmbassadorApplyButton } from '@/components/ambassador-apply-button'
 
 
 const FREE_FIRST_CARD_ID = 'free-four-pillars-card'
@@ -740,8 +738,6 @@ export function PreviewContent({ submissionId, cachedData }: PreviewContentProps
           >
             May I help you with the issue?
           </button>
-          <ReviewLinkButton className="px-4 py-2 bg-primary/20 border border-primary/40 text-foreground text-xs font-semibold rounded hover:bg-primary/30 hover:border-primary/60 transition-all" />
-          <AmbassadorApplyButton className="px-4 py-2 bg-primary/20 border border-primary/40 text-foreground text-xs font-semibold rounded hover:bg-primary/30 hover:border-primary/60 transition-all" />
           <p className="text-[10px] text-muted-foreground/50">
             Business: hello@sajume.com
           </p>
