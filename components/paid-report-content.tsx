@@ -21,6 +21,7 @@ import { track } from '@/hooks/use-track'
 import { useScreenshotDetect } from '@/hooks/use-screenshot-detect'
 import { CompatBuyerOfferCard, CompatBuyerOfferPopup, type BuyerOfferInfo } from '@/components/compat-buyer-offer'
 import { ReviewLinkButton } from '@/components/review-link-button'
+import { AmbassadorApplyButton } from '@/components/ambassador-apply-button'
 
 interface PaidReportContentProps {
   submission: Submission
@@ -528,6 +529,7 @@ export function PaidReportContent({ submission, paidReport: initialPaidReport, h
             May I help you with the issue?
           </button>
           <ReviewLinkButton className="px-4 py-2 bg-primary/20 border border-primary/40 text-foreground text-xs font-semibold rounded hover:bg-primary/30 hover:border-primary/60 transition-all" />
+          <AmbassadorApplyButton className="px-4 py-2 bg-primary/20 border border-primary/40 text-foreground text-xs font-semibold rounded hover:bg-primary/30 hover:border-primary/60 transition-all" />
           <p className="text-[10px] text-[#e6dfff]/60">Business: hello@sajume.com</p>
         </div>
       </div>
