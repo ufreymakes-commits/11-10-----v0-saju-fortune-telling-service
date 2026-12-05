@@ -83,7 +83,7 @@ export function NoPayPalAccountNote({ className = '', tone = 'light' }: { classN
 }
 
 /** In-page popup shown when the buyer taps "Use Credit Card" (replaces the old browser alert). */
-export function CardHelpModal({ open, onClose, checkoutHref }: { open: boolean; onClose: () => void; checkoutHref?: string }) {
+export function CardHelpModal({ open, onClose, checkoutHref, onContinue }: { open: boolean; onClose: () => void; checkoutHref?: string; onContinue?: () => void }) {
   const [inTikTok, setInTikTok] = useState(false)
   useEffect(() => setInTikTok(isTikTokInApp()), [])
 
@@ -147,7 +147,11 @@ export function CardHelpModal({ open, onClose, checkoutHref }: { open: boolean; 
           className="mx-auto mb-4 h-auto w-40 rounded-lg border border-border"
         />
         <div className="flex flex-col gap-2">
-          {checkoutHref ? (
+          {onContinue ? (
+            <Button onClick={onContinue} className="h-11 w-full bg-[#FFC439] text-sm font-semibold text-black hover:bg-[#f5b830]">
+              Continue to payment
+            </Button>
+          ) : checkoutHref ? (
             <Link href={checkoutHref}>
               <Button className="h-11 w-full bg-[#FFC439] text-sm font-semibold text-black hover:bg-[#f5b830]">
                 Continue to payment

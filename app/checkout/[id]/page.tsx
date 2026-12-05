@@ -56,7 +56,7 @@ export default async function CheckoutPage({ params }: PageProps) {
       <StarsBackground />
       
       <div className="relative z-10">
-        <CheckoutContent submissionId={id} name={submission.name} />
+        <CheckoutContent submissionId={id} />
       </div>
     </main>
   )
