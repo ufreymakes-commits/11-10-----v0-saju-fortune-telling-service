@@ -52,7 +52,7 @@ export function FreePageProducts({ submissionId, buyer, onBuy }: { submissionId:
         <div className="mt-4">
           <div className="bg-gradient-to-br from-blue-900/40 to-purple-900/40 border border-blue-500/30 rounded-xl p-5">
             <h4 className="text-sm font-semibold text-white mb-3">My 2027 Snapshot</h4>
-            <div className="relative w-full mb-3 rounded-lg overflow-hidden bg-[#1a1a2e]" style={{ aspectRatio: '1/1' }}>
+            <div className="relative w-full mb-3 rounded-lg overflow-hidden bg-[#1a1a2e]" style={{ aspectRatio: '796/531' }}>
               <Image src="/images/snapshot-2027.webp" alt="2027 Snapshot: Theme, Career, Relationship" fill sizes="(min-width: 768px) 384px, 100vw" className="object-cover" />
             </div>
             <p className="text-xs text-white/60 mb-3">Where your year ahead is heading, read by the Gumiho. You get it together with your 1:1 questions.</p>
