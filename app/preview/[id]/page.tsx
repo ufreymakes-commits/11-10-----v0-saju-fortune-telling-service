@@ -41,9 +41,10 @@ export default async function PreviewPage({ params }: PageProps) {
   const supabase = await createClient()
   
   // Check if submission exists and fetch cached free reports
-  const [submissionResult, reportsResult] = await Promise.all([
+  const [submissionResult, reportsResult, paymentResult] = await Promise.all([
     supabase.from('submissions').select('*').eq('id', id).single(),
-    supabase.from('reports').select('section_key, facts, context_interpretation').eq('submission_id', id).eq('is_free', true)
+    supabase.from('reports').select('section_key, facts, context_interpretation').eq('submission_id', id).eq('is_free', true),
+    supabase.from('payments').select('gumiho_addon, offer_tier').eq('submission_id', id).eq('status', 'completed').limit(1).maybeSingle(),
   ])
   
   if (!submissionResult.data) {
@@ -51,6 +52,12 @@ export default async function PreviewPage({ params }: PageProps) {
   }
   
   const submission = submissionResult.data
+  // none = has not bought, essential = report only, package = report + Gumiho 1:1 + 2027 Snapshot (Shook & Clear / Ultimate)
+  const buyer: 'none' | 'essential' | 'package' = !paymentResult.data
+    ? 'none'
+    : paymentResult.data.gumiho_addon || paymentResult.data.offer_tier === 'standard' || paymentResult.data.offer_tier === 'deluxe'
+      ? 'package'
+      : 'essential'
   
   // Build cached data if available (for shared links)
   let cachedPreviewData = null
@@ -93,7 +100,7 @@ export default async function PreviewPage({ params }: PageProps) {
             </div>
           </div>
         }>
-          <PreviewContent submissionId={id} cachedData={cachedPreviewData} />
+          <PreviewContent submissionId={id} cachedData={cachedPreviewData} buyer={buyer} />
         </Suspense>
       </div>
     </main>
