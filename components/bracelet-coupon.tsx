@@ -6,7 +6,10 @@ type Coupon = { status: 'issued'; code: string; expiresAt?: string; shopUrl: str
 
 // Ultimate buyers only. When the paid report opens, the coupon slides out of the "Memo" tab on the right edge like a
 // genie out of a lamp. Closing it sucks it back into the tab, which stays one tap away.
-export function BraceletCoupon({ submissionId }: { submissionId: string }) {
+const ELEMENTS = ['Wood', 'Fire', 'Earth', 'Metal', 'Water']
+
+export function BraceletCoupon({ submissionId, element }: { submissionId: string; element?: string }) {
+  const el = ELEMENTS.find((e) => e.toLowerCase() === String(element || '').trim().toLowerCase()) ?? null
   const seenKey = `bracelet-coupon-seen:${submissionId}`
   const [open, setOpen] = useState(false)
   const [coupon, setCoupon] = useState<Coupon | null>(null)
@@ -149,55 +152,76 @@ export function BraceletCoupon({ submissionId }: { submissionId: string }) {
           <div ref={backdropRef} aria-hidden className="absolute inset-0 bg-black/70" />
           <div
             ref={panelRef}
-            className="relative max-h-[90vh] w-full max-w-sm overflow-y-auto rounded-2xl bg-white p-6 text-left text-[#1d1b2e] shadow-xl"
+            className="relative max-h-[90vh] w-full max-w-sm overflow-y-auto rounded-3xl bg-white px-6 pb-5 pt-7 text-left text-[#1d1b2e] shadow-xl"
             style={{ transformOrigin: 'center center', willChange: 'transform, opacity' }}
           >
-            <p className="text-[11px] font-bold uppercase tracking-wider text-[#5b36c9]">A gift from Sajume</p>
-            <h3 id="bracelet-coupon-title" className="mt-1 text-lg font-extrabold leading-snug">Your Lucky Element Bracelet is on us 🎁</h3>
-            <p className="mt-2 text-sm leading-relaxed text-[#3a3752]">
-              Thank you for choosing the Ultimate Package. Here is your coupon for the bracelet, shipping included.
-            </p>
+            <button type="button" onClick={close} aria-label="Close" className="absolute right-4 top-4 flex h-8 w-8 items-center justify-center rounded-full text-xl leading-none text-[#1d1b2e]">
+              ×
+            </button>
+            <div className="text-center">
+              <div className="text-4xl leading-none">🎁</div>
+              <h3 id="bracelet-coupon-title" className="mt-2 text-xl font-extrabold leading-snug">Your Ultimate Package perks</h3>
+              <p className="mt-1 text-[13px] text-[#4a4760]">Here&apos;s how to claim everything that&apos;s included.</p>
+            </div>
 
-            {loading && !coupon && <p className="mt-5 text-center text-sm text-[#6b6785]">Preparing your coupon...</p>}
-            {failed && !coupon && (
-              <div className="mt-5 rounded-xl bg-[#fdecec] p-3 text-center text-sm text-[#a11]">
-                We could not load your coupon just now.
-                <button type="button" onClick={() => void load()} className="ml-1 font-bold underline">Try again</button>
-              </div>
-            )}
-            {coupon?.status === 'pending' && (
-              <p className="mt-5 rounded-xl bg-[#f4efff] p-3 text-center text-sm text-[#2a2250]">{coupon.message}</p>
-            )}
-            {coupon?.status === 'issued' && (
-              <>
-                <div className="mt-5 rounded-xl border border-dashed border-[#7c5be0] bg-[#f7f3ff] p-4 text-center">
-                  <p className="text-[11px] text-[#6b6785]">Your code (one use only)</p>
-                  <p className="mt-1 select-all break-all text-xl font-extrabold tracking-wider text-[#4a2fa0]">{coupon.code}</p>
-                  <button type="button" onClick={copy} className="mt-3 h-9 rounded-lg bg-[#5b36c9] px-5 text-sm font-semibold text-white">
-                    {copied ? 'Copied ✓' : 'Copy code'}
-                  </button>
-                </div>
-                <ol className="mt-4 list-decimal space-y-1.5 pl-5 text-[13px] leading-relaxed text-[#3a3752]">
-                  <li>Copy your code.</li>
-                  <li>Open the bracelet page and add it to your cart.</li>
-                  <li>Paste the code at checkout. The bracelet and shipping become $0.</li>
-                </ol>
-                <a
-                  href={coupon.shopUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="mt-4 block h-11 rounded-lg text-center text-sm font-bold leading-[44px] text-white"
-                  style={{ backgroundColor: '#95BF47' }}
-                >
-                  Go to the bracelet page
-                </a>
-                <p className="mt-3 text-center text-[11px] text-[#6b6785]">
-                  Works once{exp ? `, valid until ${exp}` : ''}. We also emailed you a copy. Find it again anytime under the Memo tab.
+            <div className="mt-4 border-t border-[#ececf2]" />
+
+            <div className="mt-4 flex gap-3">
+              <span className="flex h-8 w-8 flex-none items-center justify-center rounded-full bg-[#5b36c9] text-sm font-bold text-white">1</span>
+              <div>
+                <p className="text-[15px] font-extrabold leading-snug">1:1 Gumiho Questions + 2027 Snapshot</p>
+                <p className="mt-1 text-[13px] leading-relaxed text-[#4a4760]">
+                  Find them under the <b>1:1 Gumiho</b> button at the bottom of your report.
                 </p>
-              </>
-            )}
+              </div>
+            </div>
 
-            <button type="button" onClick={close} className="mt-4 block w-full text-center text-sm text-[#6b6785] underline">Close</button>
+            <div className="mt-4 border-t border-[#ececf2]" />
+
+            <div className="mt-4 flex gap-3">
+              <span className="flex h-8 w-8 flex-none items-center justify-center rounded-full bg-[#5b36c9] text-sm font-bold text-white">2</span>
+              <div className="min-w-0 flex-1">
+                <p className="text-[15px] font-extrabold leading-snug">
+                  Personalized Saju Bracelet{el && <span className="text-[#5b36c9]"> ({el})</span>}
+                </p>
+
+                {loading && !coupon && <p className="mt-2 text-[13px] text-[#6b6785]">Preparing your coupon...</p>}
+                {failed && !coupon && (
+                  <p className="mt-2 rounded-xl bg-[#fdecec] p-3 text-[13px] text-[#a11]">
+                    We could not load your coupon just now.
+                    <button type="button" onClick={() => void load()} className="ml-1 font-bold underline">Try again</button>
+                  </p>
+                )}
+                {coupon?.status === 'pending' && (
+                  <p className="mt-2 rounded-xl bg-[#f4efff] p-3 text-[13px] leading-relaxed text-[#2a2250]">{coupon.message}</p>
+                )}
+                {coupon?.status === 'issued' && (
+                  <>
+                    <p className="mt-1 text-[13px] leading-relaxed text-[#4a4760]">
+                      Copy your coupon code, open your {el ? <b>{el}</b> : 'lucky element'} bracelet page on our shop (sajume.com), and enter the code at checkout. It&apos;s <b>free</b>, and shipping starts right after.
+                    </p>
+                    <div className="mt-3 flex items-center justify-between gap-2 rounded-xl border border-dashed border-[#7c5be0] bg-[#f7f3ff] py-2 pl-3 pr-2">
+                      <span className="select-all break-all font-mono text-[15px] font-extrabold tracking-wider text-[#3b22a0]">{coupon.code}</span>
+                      <button type="button" onClick={copy} className="h-9 flex-none rounded-lg bg-[#5b36c9] px-4 text-[13px] font-bold text-white">
+                        {copied ? 'Copied ✓' : 'Copy'}
+                      </button>
+                    </div>
+                    <a
+                      href={coupon.shopUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="mt-3 block h-11 rounded-xl text-center text-[14px] font-bold leading-[44px] text-white"
+                      style={{ background: 'linear-gradient(90deg, #5b36c9, #a01fb8)' }}
+                    >
+                      Open my {el ? `${el} ` : ''}bracelet →
+                    </a>
+                    {exp && <p className="mt-2 text-[11px] text-[#8a86a0]">One use only, valid until {exp}. We also emailed you a copy.</p>}
+                  </>
+                )}
+              </div>
+            </div>
+
+            <p className="mt-5 text-center text-[12px] text-[#8a86a0]">Closing this? Tap the Memo bubble anytime to see it again.</p>
           </div>
         </div>
       )}

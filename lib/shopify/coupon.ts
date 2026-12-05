@@ -42,8 +42,8 @@ async function getAdminToken(shop: string): Promise<string> {
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 export function randomCouponCode(): string {
   let s = ''
-  for (let i = 0; i < 10; i++) s += ALPHABET[randomInt(ALPHABET.length)]
-  return `SJM-${s}`
+  for (let i = 0; i < 8; i++) s += ALPHABET[randomInt(ALPHABET.length)]
+  return `SAJUME-${s}`
 }
 
 export interface CreatedCoupon {
