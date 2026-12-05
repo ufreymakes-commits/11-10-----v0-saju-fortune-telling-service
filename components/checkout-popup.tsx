@@ -20,13 +20,13 @@ export function CheckoutPopup({ open, onClose, submissionId }: { open: boolean; 
   if (!open) return null
   return (
     <div
-      className="fixed inset-0 z-[70] flex items-stretch justify-center bg-black/70 sm:items-center sm:p-4"
+      className="fixed inset-0 z-[70] flex items-center justify-center bg-black/70"
       onClick={(e) => { if (e.target === e.currentTarget) onClose() }}
       role="dialog"
       aria-modal="true"
       aria-label="Checkout"
     >
-      <div className="h-full w-full overflow-y-auto overscroll-contain bg-white sm:h-auto sm:max-h-[92vh] sm:max-w-md sm:rounded-2xl">
+      <div className="h-[90vh] w-[94vw] max-w-md overflow-y-auto overscroll-contain rounded-2xl bg-white">
         <CheckoutContent submissionId={submissionId} embedded onClose={onClose} />
       </div>
     </div>

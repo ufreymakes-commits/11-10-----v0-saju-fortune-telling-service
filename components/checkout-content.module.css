@@ -1,5 +1,5 @@
 
-.shell{background:linear-gradient(180deg,#ece6ff 0%,#f6f3ff 40%,#fff 100%);color:#1d1b2e;font-family:-apple-system,"Segoe UI",Inter,Helvetica,Arial,sans-serif;min-height:100vh}
+.shell{text-align:left;letter-spacing:normal;line-height:normal;background:linear-gradient(180deg,#ece6ff 0%,#f6f3ff 40%,#fff 100%);color:#1d1b2e;font-family:-apple-system,"Segoe UI",Inter,Helvetica,Arial,sans-serif;min-height:100vh}
 .shell *{box-sizing:border-box}
 .shell h1,.shell p{margin:0}
 .phone{width:100%;max-width:420px;margin:0 auto;padding:24px 14px 36px}
