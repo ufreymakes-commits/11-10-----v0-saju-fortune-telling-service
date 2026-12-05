@@ -16,6 +16,7 @@ import { romanizeName } from '@/lib/romanize-name'
 import { TailIcon, TAIL_IMAGES } from '@/components/tail-icon'
 import { cdnImage } from '@/lib/cdn-image'
 import { ClosingLetter } from '@/components/closing-letter'
+import { BraceletCoupon } from '@/components/bracelet-coupon'
 import { getDayMasterCharacter } from '@/lib/day-master-characters'
 import { track } from '@/hooks/use-track'
 import { useScreenshotDetect } from '@/hooks/use-screenshot-detect'
@@ -30,6 +31,8 @@ interface PaidReportContentProps {
   gumihoRefunded?: boolean
   gumihoAnsweredQuestionId?: string | null
   buyerOffer?: BuyerOfferInfo | null
+  /** Ultimate package buyer: gets the bracelet coupon popup near the end of the report. */
+  isDeluxe?: boolean
 }
 
 const HANJA_TO_KOREAN_STEM: Record<string, string> = {
@@ -41,7 +44,7 @@ const KOREAN_TO_HANJA_STEM: Record<string, string> = {
   '기': '己', '경': '庚', '신': '辛', '임': '壬', '계': '癸',
 }
 
-export function PaidReportContent({ submission, paidReport: initialPaidReport, hasGumihoBundle = false, gumihoRefunded = false, gumihoAnsweredQuestionId = null, buyerOffer: initialBuyerOffer = null }: PaidReportContentProps) {
+export function PaidReportContent({ submission, paidReport: initialPaidReport, hasGumihoBundle = false, gumihoRefunded = false, gumihoAnsweredQuestionId = null, buyerOffer: initialBuyerOffer = null, isDeluxe = false }: PaidReportContentProps) {
   const [buyerOffer, setBuyerOffer] = useState<BuyerOfferInfo | null>(initialBuyerOffer)
   const [copied, setCopied] = useState(false)
   const [openSections, setOpenSections] = useState<Record<number, boolean>>({})
@@ -351,11 +354,13 @@ export function PaidReportContent({ submission, paidReport: initialPaidReport, h
         </div>
       )}
 
+      {!isGenerating && isDeluxe && <BraceletCoupon submissionId={submission.id} element={String((sajuData as any)?.yongsin || (sajuData as any)?.luckyElement || '')} />}
+
       {/* Buyer-only Compatibility offer: shown only while the server-enforced offer is live */}
       {!isGenerating && !generateError && buyerOffer && (
         <>
           <CompatBuyerOfferCard offer={buyerOffer} reportId={submissionId} />
-          <CompatBuyerOfferPopup offer={buyerOffer} reportId={submissionId} />
+          {!isDeluxe && <CompatBuyerOfferPopup offer={buyerOffer} reportId={submissionId} />}
         </>
       )}
 
@@ -459,9 +464,9 @@ export function PaidReportContent({ submission, paidReport: initialPaidReport, h
 
           {/* Saju Compatibility */}
           <div className="bg-card border border-pink-500/30 rounded-xl overflow-hidden shadow-sm">
-            <div className="relative mx-auto w-full max-w-sm" style={{ aspectRatio: '1/1' }}>
+            <div className="relative w-full" style={{ aspectRatio: '1/1' }}>
               <Image
-                src="/media/thumb-compatibility.webp" sizes="(min-width: 768px) 384px, 100vw"
+                src="/media/thumb-compatibility.webp" sizes="(min-width: 768px) 736px, 100vw"
                 alt="Relationship Compatibility"
                 fill
                 className="object-cover"
@@ -486,7 +491,11 @@ export function PaidReportContent({ submission, paidReport: initialPaidReport, h
           </div>
 
           {/* 12-Month Fortune Subscription */}
-          <div className="bg-card border border-border rounded-xl p-4 shadow-sm opacity-80">
+          <div className="bg-card border border-border rounded-xl overflow-hidden shadow-sm opacity-80">
+            <div className="relative w-full" style={{ aspectRatio: '1/1' }}>
+              <Image src="/images/luck-12months.webp" sizes="(min-width: 768px) 736px, 100vw" alt="12 months Luck Reading" fill className="object-cover" />
+            </div>
+            <div className="p-4">
             <div className="flex items-center gap-2 mb-2">
               <span className="text-[10px] bg-blue-500/20 text-blue-400 px-2 py-0.5 rounded-full border border-blue-500/30">Coming Soon</span>
             </div>
@@ -506,6 +515,7 @@ export function PaidReportContent({ submission, paidReport: initialPaidReport, h
             >
               Notice me
             </button>
+            </div>
           </div>
         </div>
       </div>
