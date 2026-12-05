@@ -1,7 +1,7 @@
 
 .shell{text-align:left;letter-spacing:normal;line-height:normal;background:linear-gradient(180deg,#ece6ff 0%,#f6f3ff 40%,#fff 100%);color:#1d1b2e;font-family:-apple-system,"Segoe UI",Inter,Helvetica,Arial,sans-serif;min-height:100vh}
-.shell *{box-sizing:border-box}
-.shell h1,.shell p{margin:0}
+:where(.shell) *{box-sizing:border-box}
+:where(.shell) h1,:where(.shell) p,:where(.shell) h4{margin:0}
 .phone{width:100%;max-width:420px;margin:0 auto;padding:24px 14px 36px}
 .embedded .phone{padding-top:12px}
 .embedded.shell{min-height:0}
@@ -70,7 +70,7 @@
 .pbox{max-height:90vh}
 
 .err{background:#fdecec;border:1px solid #f3b3b3;color:#a11;border-radius:10px;padding:10px 12px;font-size:13px;text-align:center;margin-bottom:12px}
-.coupon{background:none;border:0;width:100%;cursor:pointer}
+.coupon{background:none;border:0;width:100%;cursor:pointer;color:#777;font-family:inherit;font-size:11px}
 .cin{display:flex;gap:8px;margin-top:10px}.cin input{flex:1;border:1px solid #d6d0ec;border-radius:8px;padding:9px 10px;font-size:13px;background:#fff;color:#1d1b2e}.cin button{border:0;background:#5b36c9;color:#fff;border-radius:8px;padding:0 14px;font-size:13px;font-weight:700;cursor:pointer}
 .cerr{color:#c0392b;font-size:12px;text-align:center;margin-top:6px}
 .pay:disabled{opacity:.7;cursor:default}

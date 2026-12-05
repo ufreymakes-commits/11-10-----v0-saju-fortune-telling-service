@@ -99,6 +99,9 @@ export function CheckoutContent({ submissionId, embedded = false, onClose }: Che
   const [couponError, setCouponError] = useState<string | null>(null)
   const [tier, setTier] = useState<OfferTier>('standard')
   const [photosOpen, setPhotosOpen] = useState(false)
+  // Owner preview: add ?deluxe=1 to the page address to see the Ultimate card before it is switched on for everyone.
+  const [deluxePreview, setDeluxePreview] = useState(false)
+  useEffect(() => setDeluxePreview(new URLSearchParams(window.location.search).get('deluxe') === '1'), [])
   const [shipLabel, setShipLabel] = useState('')
   useEffect(() => setShipLabel(shippingWindowLabel()), [])
   // True when this buyer already tried to pay in this tab and is back here without a finished payment.
@@ -248,7 +251,7 @@ export function CheckoutContent({ submissionId, embedded = false, onClose }: Che
     { id: 'basic' as OfferTier, no: '01', name: 'Essential', img: 'card-essential' },
     { id: 'standard' as OfferTier, no: '02', name: 'Shook & Clear Package', img: 'card-package', tag: 'MOST POPULAR' },
     { id: 'deluxe' as OfferTier, no: '03', name: 'Ultimate Package', img: 'card-ultimate' },
-  ].filter((c) => c.id !== 'deluxe' || DELUXE_ENABLED)
+  ].filter((c) => c.id !== 'deluxe' || DELUXE_ENABLED || deluxePreview)
 
   const cardBody = (id: OfferTier, img: string) => {
     if (id === 'basic') {
