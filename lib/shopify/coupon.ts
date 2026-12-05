@@ -26,8 +26,8 @@ async function getAdminToken(shop: string): Promise<string> {
     headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' },
     body: new URLSearchParams({
       grant_type: 'client_credentials',
-      client_id: process.env.SHOPIFY_CLIENT_ID || '',
-      client_secret: process.env.SHOPIFY_CLIENT_SECRET || '',
+      client_id: (process.env.SHOPIFY_CLIENT_ID || '').trim(),
+      client_secret: (process.env.SHOPIFY_CLIENT_SECRET || '').trim().replace(/^["']|["']$/g, ''),
     }),
     signal: AbortSignal.timeout(15_000),
   })
