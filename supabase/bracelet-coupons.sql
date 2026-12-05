@@ -12,3 +12,6 @@ create table if not exists public.bracelet_coupons (
 );
 alter table public.bracelet_coupons enable row level security;
 -- No policies on purpose: only the server (service role) reads and writes this table.
+
+-- Records that the owner was emailed about a failed coupon (one alert per buyer).
+alter table public.bracelet_coupons add column if not exists admin_notified_at timestamptz;

@@ -10,6 +10,7 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 const BRACELET_URL = 'https://sajume.com/products/personal-luck-bracelet'
 
 type Admin = ReturnType<typeof createAdminClient>
+const ADMIN_ALERT_EMAIL = process.env.ADMIN_ALERT_EMAIL || 'hello@sajume.com'
 const PENDING_MSG = 'We are preparing your coupon. It will be emailed to you within 24 hours.'
 
 // Writes a row without ever overwriting a coupon that was already issued (two requests can arrive together).
@@ -19,6 +20,29 @@ async function writeRow(admin: Admin, submissionId: string, fields: Record<strin
   if (!ins.error) return 'ok'
   const upd = await admin.from('bracelet_coupons').update(row).eq('submission_id', submissionId).neq('status', 'issued').select('submission_id')
   return upd.data && upd.data.length > 0 ? 'ok' : 'issued_elsewhere'
+}
+
+
+// Tells the owner once per buyer that a paid Ultimate buyer has no coupon yet. Never blocks or throws.
+async function alertOwner(admin: Admin, submissionId: string, reason: string) {
+  try {
+    const { data: row } = await admin.from('bracelet_coupons').select('admin_notified_at').eq('submission_id', submissionId).maybeSingle()
+    if (row?.admin_notified_at) return
+    const { data: sub } = await admin.from('submissions').select('email').eq('id', submissionId).maybeSingle()
+    const buyer = escapeHtml((sub?.email as string | undefined) ?? 'unknown')
+    const why = escapeHtml(reason.slice(0, 300))
+    const result = await sendEmail({
+      to: ADMIN_ALERT_EMAIL,
+      subject: '[Sajume] Bracelet purchase completed, but coupon creation failed',
+      html: `<p>An Ultimate buyer paid, but the bracelet coupon could not be created.</p><ul><li>Buyer: ${buyer}</li><li>Submission: ${submissionId}</li><li>Reason: ${why}</li></ul><p>The buyer was told the coupon will be emailed within 24 hours. The coupon is retried automatically when they reopen the report; you can also create one by hand in Shopify.</p>`,
+      text: `An Ultimate buyer paid, but the bracelet coupon could not be created.\nBuyer: ${sub?.email ?? 'unknown'}\nSubmission: ${submissionId}\nReason: ${reason.slice(0, 300)}\nThe buyer was told the coupon will be emailed within 24 hours.`,
+    })
+    if (result === 'sent') {
+      await admin.from('bracelet_coupons').update({ admin_notified_at: new Date().toISOString() }).eq('submission_id', submissionId)
+    }
+  } catch {
+    // alert is best effort
+  }
 }
 
 // Gives an Ultimate buyer their one single-use bracelet coupon. Safe to call again: the same buyer always gets the same code.
@@ -52,6 +76,7 @@ export async function POST(request: Request) {
 
     if (!isShopifyConfigured()) {
       await writeRow(admin, submissionId, { status: 'failed', last_error: 'shopify env not set' })
+      await alertOwner(admin, submissionId, 'shopify env not set')
       return NextResponse.json({ status: 'pending', message: PENDING_MSG })
     }
 
@@ -62,6 +87,7 @@ export async function POST(request: Request) {
       const msg = e instanceof Error ? e.message : 'unknown'
       console.error('[v0] bracelet coupon: create failed', msg)
       await writeRow(admin, submissionId, { status: 'failed', attempts: (existing?.attempts ?? 0) + 1, last_error: msg.slice(0, 300) })
+      await alertOwner(admin, submissionId, msg)
       return NextResponse.json({ status: 'pending', message: PENDING_MSG })
     }
 

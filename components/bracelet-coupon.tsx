@@ -1,11 +1,11 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 
 type Coupon = { status: 'issued'; code: string; expiresAt?: string; shopUrl: string } | { status: 'pending'; message: string }
 
-// Ultimate buyers only. A popup appears when the reader reaches the end of the report (after the permission slips),
-// and a small "Memo" tab on the right edge keeps the coupon one tap away afterwards.
+// Ultimate buyers only. When the paid report opens, the coupon slides out of the "Memo" tab on the right edge like a
+// genie out of a lamp. Closing it sucks it back into the tab, which stays one tap away.
 export function BraceletCoupon({ submissionId }: { submissionId: string }) {
   const seenKey = `bracelet-coupon-seen:${submissionId}`
   const [open, setOpen] = useState(false)
@@ -13,8 +13,11 @@ export function BraceletCoupon({ submissionId }: { submissionId: string }) {
   const [loading, setLoading] = useState(false)
   const [failed, setFailed] = useState(false)
   const [copied, setCopied] = useState(false)
-  const sentinel = useRef<HTMLDivElement>(null)
+  const tabRef = useRef<HTMLButtonElement>(null)
+  const panelRef = useRef<HTMLDivElement>(null)
+  const backdropRef = useRef<HTMLDivElement>(null)
   const requested = useRef(false)
+  const closing = useRef(false)
 
   const load = useCallback(async () => {
     if (requested.current && coupon) return
@@ -39,30 +42,73 @@ export function BraceletCoupon({ submissionId }: { submissionId: string }) {
   }, [submissionId, coupon])
 
   const show = useCallback(() => {
+    closing.current = false
     setOpen(true)
     void load()
   }, [load])
 
-  const close = () => {
-    setOpen(false)
-    try { localStorage.setItem(seenKey, '1') } catch { /* private mode */ }
+  // Offset from the panel's centre to the Memo tab's centre: where the genie comes out of and goes back into.
+  const genieKeyframes = () => {
+    const tab = tabRef.current?.getBoundingClientRect()
+    const panel = panelRef.current?.getBoundingClientRect()
+    if (!tab || !panel) return null
+    const dx = tab.left + tab.width / 2 - (panel.left + panel.width / 2)
+    const dy = tab.top + tab.height / 2 - (panel.top + panel.height / 2)
+    const squeezed = `translate(${dx}px, ${dy}px) scale(0.03, 0.08) skewY(-14deg)`
+    const mid = `translate(${dx * 0.35}px, ${dy * 0.35}px) scale(0.55, 0.85) skewY(-6deg)`
+    return { squeezed, mid }
   }
 
-  // Auto-open once, when the reader gets to the end of the report.
+  const reduceMotion = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+
+  // Play the "out of the lamp" animation as soon as the popup is on screen.
+  useLayoutEffect(() => {
+    if (!open || reduceMotion()) return
+    const k = genieKeyframes()
+    const panel = panelRef.current
+    if (!k || !panel) return
+    panel.animate(
+      [
+        { transform: k.squeezed, opacity: 0, borderRadius: '40px' },
+        { transform: k.mid, opacity: 1, borderRadius: '28px', offset: 0.55 },
+        { transform: 'translate(0,0) scale(1.03,0.98) skewY(0deg)', opacity: 1, offset: 0.85 },
+        { transform: 'translate(0,0) scale(1,1) skewY(0deg)', opacity: 1, borderRadius: '16px' },
+      ],
+      { duration: 650, easing: 'cubic-bezier(0.22, 0.8, 0.3, 1)' },
+    )
+    backdropRef.current?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 350, fill: 'both' })
+  }, [open])
+
+  // Back into the lamp, then unmount.
+  const close = () => {
+    if (closing.current) return
+    closing.current = true
+    try { localStorage.setItem(seenKey, '1') } catch { /* private mode */ }
+    const k = genieKeyframes()
+    const panel = panelRef.current
+    if (!k || !panel || reduceMotion()) {
+      setOpen(false)
+      return
+    }
+    const anim = panel.animate(
+      [
+        { transform: 'translate(0,0) scale(1,1) skewY(0deg)', opacity: 1, borderRadius: '16px' },
+        { transform: k.mid, opacity: 1, borderRadius: '28px', offset: 0.45 },
+        { transform: k.squeezed, opacity: 0, borderRadius: '40px' },
+      ],
+      { duration: 480, easing: 'cubic-bezier(0.6, 0, 0.8, 0.4)', fill: 'forwards' },
+    )
+    backdropRef.current?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 480, fill: 'forwards' })
+    anim.onfinish = () => setOpen(false)
+  }
+
+  // Auto-open once, a moment after the paid report appears.
   useEffect(() => {
-    const el = sentinel.current
-    if (!el || typeof IntersectionObserver === 'undefined') return
     let seen = false
     try { seen = localStorage.getItem(seenKey) === '1' } catch { /* ignore */ }
     if (seen) return
-    const io = new IntersectionObserver((entries) => {
-      if (entries.some((e) => e.isIntersecting)) {
-        io.disconnect()
-        show()
-      }
-    }, { threshold: 0.6 })
-    io.observe(el)
-    return () => io.disconnect()
+    const t = setTimeout(show, 1200)
+    return () => clearTimeout(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [seenKey])
 
@@ -81,13 +127,12 @@ export function BraceletCoupon({ submissionId }: { submissionId: string }) {
 
   return (
     <>
-      <div ref={sentinel} aria-hidden className="h-px w-full" />
-
       <button
+        ref={tabRef}
         type="button"
         onClick={show}
         aria-label="Open your bracelet coupon memo"
-        className="fixed right-0 top-[42%] z-40 rounded-l-lg border border-r-0 border-[#d9ccff] bg-[#f4efff] px-1.5 py-3 text-[11px] font-bold tracking-wider text-[#4a2fa0] shadow-lg"
+        className="fixed right-0 top-[42%] z-[60] rounded-l-lg border border-r-0 border-[#d9ccff] bg-[#f4efff] px-1.5 py-3 text-[11px] font-bold tracking-wider text-[#4a2fa0] shadow-lg"
         style={{ writingMode: 'vertical-rl' }}
       >
         🎁 Memo
@@ -95,13 +140,18 @@ export function BraceletCoupon({ submissionId }: { submissionId: string }) {
 
       {open && (
         <div
-          className="fixed inset-0 z-[70] flex items-center justify-center bg-black/70 p-4"
+          className="fixed inset-0 z-[70] flex items-center justify-center p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="bracelet-coupon-title"
           onClick={(e) => { if (e.target === e.currentTarget) close() }}
         >
-          <div className="max-h-[90vh] w-full max-w-sm overflow-y-auto rounded-2xl bg-white p-6 text-left text-[#1d1b2e] shadow-xl">
+          <div ref={backdropRef} aria-hidden className="absolute inset-0 bg-black/70" />
+          <div
+            ref={panelRef}
+            className="relative max-h-[90vh] w-full max-w-sm overflow-y-auto rounded-2xl bg-white p-6 text-left text-[#1d1b2e] shadow-xl"
+            style={{ transformOrigin: 'center center', willChange: 'transform, opacity' }}
+          >
             <p className="text-[11px] font-bold uppercase tracking-wider text-[#5b36c9]">A gift from Sajume</p>
             <h3 id="bracelet-coupon-title" className="mt-1 text-lg font-extrabold leading-snug">Your Lucky Element Bracelet is on us 🎁</h3>
             <p className="mt-2 text-sm leading-relaxed text-[#3a3752]">
