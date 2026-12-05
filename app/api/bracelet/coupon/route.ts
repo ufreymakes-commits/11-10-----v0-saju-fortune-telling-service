@@ -1,0 +1,105 @@
+import { NextResponse } from 'next/server'
+import { createAdminClient } from '@/lib/supabase/server'
+import { createBraceletCoupon, deleteDiscount, isShopifyConfigured } from '@/lib/shopify/coupon'
+import { sendEmail } from '@/lib/email/send'
+import { escapeHtml, greetingName } from '@/lib/email/payment-confirmation'
+
+export const maxDuration = 60
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+const BRACELET_URL = 'https://sajume.com/products/personal-luck-bracelet'
+
+type Admin = ReturnType<typeof createAdminClient>
+const PENDING_MSG = 'We are preparing your coupon. It will be emailed to you within 24 hours.'
+
+// Writes a row without ever overwriting a coupon that was already issued (two requests can arrive together).
+async function writeRow(admin: Admin, submissionId: string, fields: Record<string, unknown>): Promise<'ok' | 'issued_elsewhere'> {
+  const row = { ...fields, updated_at: new Date().toISOString() }
+  const ins = await admin.from('bracelet_coupons').insert({ submission_id: submissionId, ...row })
+  if (!ins.error) return 'ok'
+  const upd = await admin.from('bracelet_coupons').update(row).eq('submission_id', submissionId).neq('status', 'issued').select('submission_id')
+  return upd.data && upd.data.length > 0 ? 'ok' : 'issued_elsewhere'
+}
+
+// Gives an Ultimate buyer their one single-use bracelet coupon. Safe to call again: the same buyer always gets the same code.
+export async function POST(request: Request) {
+  try {
+    const { submissionId } = await request.json().catch(() => ({}))
+    if (typeof submissionId !== 'string' || !UUID_RE.test(submissionId)) {
+      return NextResponse.json({ error: 'Invalid request' }, { status: 400 })
+    }
+    const admin = createAdminClient()
+
+    // Only a completed Ultimate (deluxe) payment gets a coupon.
+    const { data: pay } = await admin
+      .from('payments')
+      .select('id, offer_tier, status')
+      .eq('submission_id', submissionId)
+      .eq('status', 'completed')
+      .eq('offer_tier', 'deluxe')
+      .limit(1)
+      .maybeSingle()
+    if (!pay) return NextResponse.json({ error: 'Not eligible' }, { status: 403 })
+
+    const { data: existing } = await admin
+      .from('bracelet_coupons')
+      .select('code, status, expires_at, attempts')
+      .eq('submission_id', submissionId)
+      .maybeSingle()
+    if (existing?.status === 'issued' && existing.code) {
+      return NextResponse.json({ status: 'issued', code: existing.code, expiresAt: existing.expires_at, shopUrl: BRACELET_URL })
+    }
+
+    if (!isShopifyConfigured()) {
+      await writeRow(admin, submissionId, { status: 'failed', last_error: 'shopify env not set' })
+      return NextResponse.json({ status: 'pending', message: PENDING_MSG })
+    }
+
+    let created
+    try {
+      created = await createBraceletCoupon(submissionId.slice(0, 8))
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : 'unknown'
+      console.error('[v0] bracelet coupon: create failed', msg)
+      await writeRow(admin, submissionId, { status: 'failed', attempts: (existing?.attempts ?? 0) + 1, last_error: msg.slice(0, 300) })
+      return NextResponse.json({ status: 'pending', message: PENDING_MSG })
+    }
+
+    // submission_id is the primary key and an issued row is never overwritten, so only one coupon per buyer survives.
+    const saved = await writeRow(admin, submissionId, {
+      code: created.code,
+      shopify_discount_id: created.discountId,
+      status: 'issued',
+      expires_at: created.expiresAt,
+      last_error: null,
+    })
+    if (saved === 'issued_elsewhere') {
+      await deleteDiscount(created.discountId)
+      const { data: winner } = await admin.from('bracelet_coupons').select('code, expires_at').eq('submission_id', submissionId).eq('status', 'issued').maybeSingle()
+      if (winner?.code) return NextResponse.json({ status: 'issued', code: winner.code, expiresAt: winner.expires_at, shopUrl: BRACELET_URL })
+      return NextResponse.json({ status: 'pending', message: PENDING_MSG })
+    }
+
+    // Copy by email too, so the code is not lost if the page is closed. Never blocks the response.
+    try {
+      const { data: sub } = await admin.from('submissions').select('email, name').eq('id', submissionId).maybeSingle()
+      if (sub?.email) {
+        const name = escapeHtml(greetingName(sub.name as string | null))
+        const exp = new Date(created.expiresAt).toISOString().slice(0, 10)
+        await sendEmail({
+          to: sub.email as string,
+          subject: 'Your free Sajume bracelet coupon',
+          html: `<p>Hi ${name},</p><p>Your bracelet coupon code is <b>${created.code}</b>. It covers the bracelet and shipping (100% off), works once, and is valid until ${exp}.</p><p>Use it here: <a href="${BRACELET_URL}">${BRACELET_URL}</a></p>`,
+          text: `Your bracelet coupon code is ${created.code}. 100% off the bracelet and shipping, one use, valid until ${exp}. Use it at ${BRACELET_URL}`,
+        })
+      }
+    } catch {
+      // email is a backup only
+    }
+
+    return NextResponse.json({ status: 'issued', code: created.code, expiresAt: created.expiresAt, shopUrl: BRACELET_URL })
+  } catch (e) {
+    console.error('[v0] bracelet coupon error:', e instanceof Error ? e.message : 'unknown')
+    return NextResponse.json({ error: 'Something went wrong' }, { status: 500 })
+  }
+}

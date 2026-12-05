@@ -96,6 +96,7 @@ export default async function PaidReportPage({ params }: PageProps) {
           gumihoRefunded={gumihoState.refunded}
           gumihoAnsweredQuestionId={gumihoState.answeredQuestionId}
           buyerOffer={buyerOffer}
+          isDeluxe={paymentResult.data.offer_tier === 'deluxe'}
         />
       </div>
     </main>

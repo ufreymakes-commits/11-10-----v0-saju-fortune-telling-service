@@ -16,6 +16,7 @@ import { romanizeName } from '@/lib/romanize-name'
 import { TailIcon, TAIL_IMAGES } from '@/components/tail-icon'
 import { cdnImage } from '@/lib/cdn-image'
 import { ClosingLetter } from '@/components/closing-letter'
+import { BraceletCoupon } from '@/components/bracelet-coupon'
 import { getDayMasterCharacter } from '@/lib/day-master-characters'
 import { track } from '@/hooks/use-track'
 import { useScreenshotDetect } from '@/hooks/use-screenshot-detect'
@@ -28,6 +29,8 @@ interface PaidReportContentProps {
   gumihoRefunded?: boolean
   gumihoAnsweredQuestionId?: string | null
   buyerOffer?: BuyerOfferInfo | null
+  /** Ultimate package buyer: gets the bracelet coupon popup near the end of the report. */
+  isDeluxe?: boolean
 }
 
 const HANJA_TO_KOREAN_STEM: Record<string, string> = {
@@ -39,7 +42,7 @@ const KOREAN_TO_HANJA_STEM: Record<string, string> = {
   '기': '己', '경': '庚', '신': '辛', '임': '壬', '계': '癸',
 }
 
-export function PaidReportContent({ submission, paidReport: initialPaidReport, hasGumihoBundle = false, gumihoRefunded = false, gumihoAnsweredQuestionId = null, buyerOffer: initialBuyerOffer = null }: PaidReportContentProps) {
+export function PaidReportContent({ submission, paidReport: initialPaidReport, hasGumihoBundle = false, gumihoRefunded = false, gumihoAnsweredQuestionId = null, buyerOffer: initialBuyerOffer = null, isDeluxe = false }: PaidReportContentProps) {
   const [buyerOffer, setBuyerOffer] = useState<BuyerOfferInfo | null>(initialBuyerOffer)
   const [copied, setCopied] = useState(false)
   const [openSections, setOpenSections] = useState<Record<number, boolean>>({})
@@ -348,6 +351,8 @@ export function PaidReportContent({ submission, paidReport: initialPaidReport, h
           </ul>
         </div>
       )}
+
+      {!isGenerating && isDeluxe && <BraceletCoupon submissionId={submission.id} />}
 
       {/* Buyer-only Compatibility offer: shown only while the server-enforced offer is live */}
       {!isGenerating && !generateError && buyerOffer && (
