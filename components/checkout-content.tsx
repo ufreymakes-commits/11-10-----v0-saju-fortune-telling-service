@@ -12,9 +12,9 @@ import { PaymentRetryBanner } from '@/components/card-payment-help'
 import { hadCheckoutAttempt, markCheckoutAttempt, trackCheckoutIssue } from '@/lib/payments/checkout-issue'
 
 // Where the buyer came from (free page PayPal button vs card button) and which browser, for payment logs only.
-function checkoutContext(): { via?: string; browser?: string } {
+function checkoutContext(viaOverride?: string): { via?: string; browser?: string } {
   try {
-    const via = new URLSearchParams(window.location.search).get('via') || undefined
+    const via = viaOverride || new URLSearchParams(window.location.search).get('via') || undefined
     const ua = navigator.userAgent || ''
     const browser = /musical_ly|TikTok|Bytedance|trill/i.test(ua) ? 'tiktok-inapp' : /Instagram/i.test(ua) ? 'instagram-inapp' : /FBAN|FBAV/i.test(ua) ? 'facebook-inapp' : /CriOS|Chrome/i.test(ua) ? 'chrome' : /Safari/i.test(ua) ? 'safari' : 'other'
     return { via: via && /^(paypal|card)$/.test(via) ? via : undefined, browser }
@@ -29,6 +29,8 @@ interface CheckoutContentProps {
   /** Shown inside the popup on the preview page: no page-level "Back" link, close handled by the popup. */
   embedded?: boolean
   onClose?: () => void
+  /** Which button opened the popup (PayPal or card), for payment logs. */
+  via?: 'paypal' | 'card'
 }
 
 const BRACELET_PHOTOS = Array.from({ length: 16 }, (_, i) => String(i + 1).padStart(2, '0'))
@@ -85,7 +87,7 @@ function BraceletPhotos({ onClose }: { onClose: () => void }) {
   )
 }
 
-export function CheckoutContent({ submissionId, embedded = false, onClose }: CheckoutContentProps) {
+export function CheckoutContent({ submissionId, embedded = false, onClose, via }: CheckoutContentProps) {
   useEffect(() => {
     void ttIdentifySubmission(submissionId)
   }, [submissionId])
@@ -184,7 +186,7 @@ export function CheckoutContent({ submissionId, embedded = false, onClose }: Che
       const response = await fetch('/api/paypal/create-order', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ submissionId, tier: activeTier, ...checkoutContext() })
+        body: JSON.stringify({ submissionId, tier: activeTier, ...checkoutContext(via) })
       })
       
       const data = await response.json()
@@ -308,9 +310,6 @@ export function CheckoutContent({ submissionId, embedded = false, onClose }: Che
   return (
     <div className={`${styles.shell} ${embedded ? styles.embedded : ''}`}>
       <div className={styles.phone}>
-        {embedded && onClose && (
-          <button type="button" onClick={onClose} aria-label="Close" style={{ float: 'right', border: 0, background: 'none', fontSize: 26, lineHeight: 1, cursor: 'pointer', color: '#333', marginTop: -6 }}>×</button>
-        )}
         <OfferTimer />
         <h1 className={styles.h1}>
           Many readers come back after<br /><span>their report to buy these add-ons!</span>
