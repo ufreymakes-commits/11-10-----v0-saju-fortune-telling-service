@@ -51,17 +51,30 @@ export function FreePageProducts({ submissionId, buyer, onBuy }: { submissionId:
       {buyer !== 'essential' && (
         <div className="mt-4">
           <div className="bg-gradient-to-br from-blue-900/40 to-purple-900/40 border border-blue-500/30 rounded-xl p-5">
-            <h4 className="text-sm font-semibold text-white mb-1">My 2027 Snapshot</h4>
+            <h4 className="text-sm font-semibold text-white mb-3">My 2027 Snapshot</h4>
+            <div className="relative w-full mb-3 rounded-lg overflow-hidden bg-[#1a1a2e]" style={{ aspectRatio: '1/1' }}>
+              <Image src="/images/snapshot-2027.webp" alt="2027 Snapshot: Theme, Career, Relationship" fill sizes="(min-width: 768px) 384px, 100vw" className="object-cover" />
+            </div>
             <p className="text-xs text-white/60 mb-3">Where your year ahead is heading, read by the Gumiho. You get it together with your 1:1 questions.</p>
             <div className="flex items-end justify-between gap-3">
-              <span className="text-sm font-bold text-white">{buyer === 'package' ? 'Already paid ✓' : 'Paid customers only'}</span>
+              <div className="flex flex-col gap-0.5">
+                <span className="text-xs text-blue-300">99 Facts customers only</span>
+                {buyer === 'package' ? (
+                  <span className="text-sm font-bold text-white">Already paid ✓</span>
+                ) : (
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs text-white/40 line-through">$19.99</span>
+                    <span className="text-sm font-bold text-white">$9.99</span>
+                  </div>
+                )}
+              </div>
               {buyer === 'package' ? (
                 <Link href={askHref} className="shrink-0 text-center py-2 px-4 rounded-lg text-xs font-semibold bg-blue-500 hover:bg-blue-400 text-white border border-blue-400 transition-all">
                   Already paid · Open
                 </Link>
               ) : (
                 <button onClick={() => setLockedFor('2027')} className="shrink-0 text-center py-2 px-4 rounded-lg text-xs font-semibold bg-blue-500 hover:bg-blue-400 text-white border border-blue-400 transition-all">
-                  See my 2027
+                  Check My 2027
                 </button>
               )}
             </div>
