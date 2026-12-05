@@ -464,9 +464,9 @@ export function PaidReportContent({ submission, paidReport: initialPaidReport, h
 
           {/* Saju Compatibility */}
           <div className="bg-card border border-pink-500/30 rounded-xl overflow-hidden shadow-sm">
-            <div className="relative w-full" style={{ aspectRatio: '1/1' }}>
+            <div className="relative w-full" style={{ aspectRatio: '3/2' }}>
               <Image
-                src="/media/thumb-compatibility.webp" sizes="(min-width: 768px) 736px, 100vw"
+                src="/images/compat-3x2.webp" sizes="(min-width: 768px) 736px, 100vw"
                 alt="Relationship Compatibility"
                 fill
                 className="object-cover"
@@ -492,8 +492,8 @@ export function PaidReportContent({ submission, paidReport: initialPaidReport, h
 
           {/* 12-Month Fortune Subscription */}
           <div className="bg-card border border-border rounded-xl overflow-hidden shadow-sm opacity-80">
-            <div className="relative w-full" style={{ aspectRatio: '1/1' }}>
-              <Image src="/images/luck-12months.webp" sizes="(min-width: 768px) 736px, 100vw" alt="12 months Luck Reading" fill className="object-cover" />
+            <div className="relative w-full" style={{ aspectRatio: '3/2' }}>
+              <Image src="/images/luck-12months-3x2.webp" sizes="(min-width: 768px) 736px, 100vw" alt="12 months Luck Reading" fill className="object-cover" />
             </div>
             <div className="p-4">
             <div className="flex items-center gap-2 mb-2">

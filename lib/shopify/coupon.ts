@@ -20,19 +20,21 @@ let cached: { token: string; expiresAt: number } | null = null
 // Client-credentials grant: tokens last 24h, so one is reused until shortly before it expires.
 async function getAdminToken(shop: string): Promise<string> {
   if (cached && cached.expiresAt - 5 * 60_000 > Date.now()) return cached.token
+  // Shopify documents this call as a form post (application/x-www-form-urlencoded), not JSON.
   const res = await fetch(`https://${shop}/admin/oauth/access_token`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      client_id: process.env.SHOPIFY_CLIENT_ID,
-      client_secret: process.env.SHOPIFY_CLIENT_SECRET,
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' },
+    body: new URLSearchParams({
       grant_type: 'client_credentials',
+      client_id: process.env.SHOPIFY_CLIENT_ID || '',
+      client_secret: process.env.SHOPIFY_CLIENT_SECRET || '',
     }),
     signal: AbortSignal.timeout(15_000),
   })
   const data = await res.json().catch(() => null)
   if (!res.ok || !data?.access_token) {
-    throw new Error(`shopify token failed http ${res.status}${data?.error ? ` ${String(data.error).slice(0, 60)}` : ''}`)
+    const why = [data?.error, data?.error_description].filter(Boolean).map((x) => String(x).replace(/client_secret=\S+/g, '')).join(': ').slice(0, 160)
+    throw new Error(`shopify token failed http ${res.status}${why ? ` ${why}` : ''}`)
   }
   cached = { token: data.access_token as string, expiresAt: Date.now() + (Number(data.expires_in) || 86_400) * 1000 }
   return cached.token
