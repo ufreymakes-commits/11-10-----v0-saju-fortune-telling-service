@@ -12,7 +12,7 @@ export const GUMIHO_ADDON_PRICE_USD = '7.99'
 export type OfferTier = 'basic' | 'standard' | 'deluxe'
 export const OFFER_TIERS: Record<OfferTier, { price: string; strike: string; gumiho: boolean }> = {
   basic: { price: '19.99', strike: '39.99', gumiho: false },
-  standard: { price: '29.99', strike: '59.97', gumiho: true },
+  standard: { price: '27.98', strike: '59.99', gumiho: true },
   deluxe: { price: '59.99', strike: '100.00', gumiho: true },
 }
 export function isOfferTier(value: unknown): value is OfferTier {

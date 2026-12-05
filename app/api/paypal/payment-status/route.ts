@@ -32,7 +32,7 @@ export async function GET(request: Request) {
 
     const { data: rows } = await admin
       .from('payments')
-      .select('paypal_order_id, status, created_at')
+      .select('paypal_order_id, status, created_at, amount')
       .eq('submission_id', submissionId)
       .order('created_at', { ascending: false })
       .limit(10)
@@ -41,8 +41,10 @@ export async function GET(request: Request) {
       return NextResponse.json({ state: 'none' satisfies PublicState })
     }
 
-    if (rows.some((r) => r.status === 'completed')) {
-      return NextResponse.json({ state: 'completed' satisfies PublicState })
+    const completedRow = rows.find((r) => r.status === 'completed')
+    if (completedRow) {
+      // amount lets the browser report the exact paid value to the TikTok pixel.
+      return NextResponse.json({ state: 'completed' satisfies PublicState, amount: Number(completedRow.amount) })
     }
 
     const pending = rows.find((r) => r.status === 'pending')
