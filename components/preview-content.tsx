@@ -8,7 +8,7 @@ import { ReportGuarantee } from '@/components/report-guarantee'
 import { PriceCountdown } from '@/components/price-countdown'
 import { CardHelpModal } from '@/components/card-payment-help'
 import { CheckoutPopup } from '@/components/checkout-popup'
-import { GumihoLockedModal } from '@/components/gumiho-locked-modal'
+import { FreePageProducts, type BuyerState } from '@/components/free-page-products'
 import { TypingUserCount } from '@/components/typing-user-count'
 import { LoadingVideoScreen } from '@/components/loading-video-screen'
 import { Marquee } from '@/components/marquee'
@@ -177,9 +177,10 @@ const BRANCH_PRONUNCIATION: Record<string, string> = {
 interface PreviewContentPropsWithCache {
   submissionId: string
   cachedData?: PreviewData | null
+  buyer?: BuyerState
 }
 
-export function PreviewContent({ submissionId, cachedData }: PreviewContentPropsWithCache) {
+export function PreviewContent({ submissionId, cachedData, buyer = 'none' }: PreviewContentPropsWithCache) {
   useEffect(() => {
     void ttIdentifySubmission(submissionId)
   }, [submissionId])
@@ -191,7 +192,6 @@ export function PreviewContent({ submissionId, cachedData }: PreviewContentProps
   const [cardHelpOpen, setCardHelpOpen] = useState(false)
   const [checkoutOpen, setCheckoutOpen] = useState(false)
   const [checkoutVia, setCheckoutVia] = useState<'paypal' | 'card'>('paypal')
-  const [gumihoLockedOpen, setGumihoLockedOpen] = useState(false)
   const [loadingMessageIndex, setLoadingMessageIndex] = useState(0)
 
   const loadingMessages = [
@@ -594,8 +594,7 @@ export function PreviewContent({ submissionId, cachedData }: PreviewContentProps
         
         <CheckoutPopup open={checkoutOpen} onClose={() => setCheckoutOpen(false)} submissionId={submissionId} via={checkoutVia} />
         <CardHelpModal open={cardHelpOpen} onClose={() => setCardHelpOpen(false)} checkoutHref={`/checkout/${submissionId}?via=card`} onContinue={() => { setCardHelpOpen(false); setCheckoutVia('card'); setCheckoutOpen(true) }} />
-        <GumihoLockedModal open={gumihoLockedOpen} onClose={() => setGumihoLockedOpen(false)} ctaHref={`/checkout/${submissionId}`} />
-        <div className="flex justify-center mt-2">
+                <div className="flex justify-center mt-2">
           <Image
             src="/images/credit-cards.png"
             alt="Visa, Mastercard, American Express"
@@ -696,36 +695,12 @@ export function PreviewContent({ submissionId, cachedData }: PreviewContentProps
         </p>
       </div>
 
-      {/* Ask the Gumiho 1:1 Card */}
-      <div className="mt-6">
-        <div className="bg-gradient-to-br from-fuchsia-900/40 to-purple-900/40 border border-fuchsia-500/30 rounded-xl p-5">
-          <h4 className="text-sm font-semibold text-white mb-3">Ask the Gumiho 1:1</h4>
-          <div className="relative w-full mb-3 rounded-lg overflow-hidden bg-[#1a1a2e]" style={{ aspectRatio: '796/531' }}>
-            <Image
-              src="/images/ask-gumiho.png"
-              alt="Ask the Gumiho 1:1"
-              fill
-              className="object-cover"
-            />
-          </div>
-          <p className="text-xs text-white/60 mb-3">Your 3 Burning Questions Answered - Personalized guidance from the nine-tailed fox based on your complete Saju profile.</p>
-          <div className="flex items-end justify-between gap-3">
-            <div className="flex flex-col gap-0.5">
-              <span className="text-xs text-fuchsia-300">99 Facts customers only</span>
-              <div className="flex items-center gap-2">
-                <span className="text-xs text-white/40 line-through">$19.99</span>
-                <span className="text-sm font-bold text-white">$9.99</span>
-              </div>
-            </div>
-            <button
-              onClick={() => setGumihoLockedOpen(true)}
-              className="shrink-0 text-center py-2 px-4 rounded-lg text-xs font-semibold bg-fuchsia-500 hover:bg-fuchsia-400 text-white border border-fuchsia-400 transition-all"
-            >
-              Ask Now (3 mins)
-            </button>
-          </div>
-        </div>
-      </div>
+      {/* Gumiho 1:1, then 2027 Snapshot: what is shown depends on what the visitor bought */}
+      <FreePageProducts
+        submissionId={submissionId}
+        buyer={buyer}
+        onBuy={() => { setCheckoutVia('paypal'); setCheckoutOpen(true) }}
+      />
 
       {/* Footer */}
       <div className="mt-10 pt-6 border-t border-border text-center">
