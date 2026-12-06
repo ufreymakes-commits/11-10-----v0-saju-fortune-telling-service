@@ -642,6 +642,8 @@ function timing(saju: any, today: Date, mediator: Group[], pressure: Group[], fa
       stemGod: GOD_EN[tenGod(dm, stem)], branchGod: GOD_EN[tenGod(dm, MAIN(branch))], sG, bG,
       themes: [...new Set(gs)].map((x) => THEME[x]),
       opens: med > 0, pressured: prs > 0 && med === 0, careerPalace: palace, dayBranchBad, score,
+      // 천간·지지 둘 다 중재자/트리거인 정도 (동점일 때 "해 전체가 커리어 별"인 해를 앞세운다)
+      hits: gs.filter((x) => mediator.includes(x) || triggers.includes(x)).length,
     }
   }
   const decs: any[] = saju.decadeFortune?.decades ?? []
@@ -680,7 +682,10 @@ function timing(saju: any, today: Date, mediator: Group[], pressure: Group[], fa
     currentCycle: dw(cur) && strip(dw(cur)), nextCycle: dw(nxt) && strip(dw(nxt)),
     years: years.map(strip),
     // 동점이면 가까운 해. 단 올해가 4개월도 안 남았으면 동점일 때 내년을 앞세운다
-    bestCareerYear: [...years].sort((a, b) => b.score - a.score || (a.year === y0 && today.getMonth() >= 8 ? 1 : b.year === y0 && today.getMonth() >= 8 ? -1 : a.year - b.year))[0]?.year ?? null,
+    // 최고 해: 점수 → 천간·지지가 모두 커리어 별인 해 → (같으면) 가까운 해. 동점이 많아 앞선 해가 이기기만 하는 편향을 줄인다.
+    bestCareerYear: [...years].sort((a, b) => b.score - a.score || b.hits - a.hits || (a.year === y0 && today.getMonth() >= 8 ? 1 : b.year === y0 && today.getMonth() >= 8 ? -1 : a.year - b.year))[0]?.year ?? null,
+    // 그래도 같은 점수·같은 hits 로 묶이는 해들 (설명할 때 "2027 또는 2028"처럼 폭으로 말할 수 있게)
+    bestCareerYearsTied: (() => { const top = [...years].sort((a, b) => b.score - a.score || b.hits - a.hits)[0]; return top ? years.filter((y) => y.score === top.score && y.hits === top.hits).map((y) => y.year) : [] })(),
     cautionYears: years.filter((y) => y.careerPalace.some((r) => r.polarity === 'bad')).map((y) => ({ year: y.year, relations: y.careerPalace.filter((r) => r.polarity === 'bad').map((r) => r.relation) })),
     windows: {
       opening: near((x) => x.opens, 3),                 // 중재자가 오는 달: 이직·승진·권한·도약
