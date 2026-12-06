@@ -686,6 +686,8 @@ function timing(saju: any, today: Date, mediator: Group[], pressure: Group[], fa
     bestCareerYear: [...years].sort((a, b) => b.score - a.score || b.hits - a.hits || (a.year === y0 && today.getMonth() >= 8 ? 1 : b.year === y0 && today.getMonth() >= 8 ? -1 : a.year - b.year))[0]?.year ?? null,
     // 그래도 같은 점수·같은 hits 로 묶이는 해들 (설명할 때 "2027 또는 2028"처럼 폭으로 말할 수 있게)
     bestCareerYearsTied: (() => { const top = [...years].sort((a, b) => b.score - a.score || b.hits - a.hits)[0]; return top ? years.filter((y) => y.score === top.score && y.hits === top.hits).map((y) => y.year) : [] })(),
+    // '열리는 구간': 최고점과 1점 이내 차이인 해 전부 (단일 해 대신 구간으로 말할 수 있게)
+    openingYears: (() => { const top = Math.max(...years.map((y) => y.score)); return top > 0 ? years.filter((y) => y.score >= top - 1).map((y) => y.year) : [] })(),
     cautionYears: years.filter((y) => y.careerPalace.some((r) => r.polarity === 'bad')).map((y) => ({ year: y.year, relations: y.careerPalace.filter((r) => r.polarity === 'bad').map((r) => r.relation) })),
     windows: {
       opening: near((x) => x.opens, 3),                 // 중재자가 오는 달: 이직·승진·권한·도약
