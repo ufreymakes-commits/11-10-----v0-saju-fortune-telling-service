@@ -215,6 +215,19 @@ export function BraceletCoupon({ submissionId, element }: { submissionId: string
                     >
                       Open my {el ? `${el} ` : ''}bracelet →
                     </a>
+                    <div className="mt-4 rounded-xl bg-[#f7f5fc] p-3">
+                      <p className="text-[13px] font-extrabold">How to use your coupon</p>
+                      <ol className="mt-2 space-y-2 text-[13px] leading-relaxed text-[#4a4760]">
+                        <li><b className="text-[#5b36c9]">1.</b> Copy your coupon code, then open our shop at sajume.com with the button above.</li>
+                        <li><b className="text-[#5b36c9]">2.</b> Click the bracelet you need. At checkout, tap <b>&quot;More payment options&quot;</b>.</li>
+                        <li>
+                          <b className="text-[#5b36c9]">3.</b> Near the bottom of the checkout page, paste your code into <b>&quot;Add discount&quot;</b>.
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img src="/images/coupon-add-discount.png" alt="Add discount button on the checkout page" className="mt-2 w-full rounded-lg border border-[#e3dff2] bg-white" loading="lazy" />
+                        </li>
+                        <li><b className="text-[#5b36c9]">4.</b> When the total shows <b>$0.00</b>, place your order.</li>
+                      </ol>
+                    </div>
                     {exp && <p className="mt-2 text-[11px] text-[#8a86a0]">One use only, valid until {exp}. We also emailed you a copy.</p>}
                   </>
                 )}

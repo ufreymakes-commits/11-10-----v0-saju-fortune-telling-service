@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/server'
 import { createBraceletCoupon, deleteDiscount, isShopifyConfigured } from '@/lib/shopify/coupon'
 import { sendEmail } from '@/lib/email/send'
+import { CRM_SITE_URL } from '@/lib/email/config'
 import { escapeHtml, greetingName } from '@/lib/email/payment-confirmation'
 
 export const maxDuration = 60
@@ -115,8 +116,8 @@ export async function POST(request: Request) {
         await sendEmail({
           to: sub.email as string,
           subject: 'Your free Sajume bracelet coupon',
-          html: `<p>Hi ${name},</p><p>Your bracelet coupon code is <b>${created.code}</b>. It covers the bracelet and shipping (100% off), works once, and is valid until ${exp}.</p><p>Use it here: <a href="${BRACELET_URL}">${BRACELET_URL}</a></p>`,
-          text: `Your bracelet coupon code is ${created.code}. 100% off the bracelet and shipping, one use, valid until ${exp}. Use it at ${BRACELET_URL}`,
+          html: `<p>Hi ${name},</p><p>Your bracelet coupon code is:</p><p style="font-size:20px;letter-spacing:1px"><b>${created.code}</b></p><p>It covers the bracelet and shipping (100% off), works once, and is valid until ${exp}.</p><p><b>How to use it</b></p><ol><li>Copy the coupon code, then open our shop: <a href="${BRACELET_URL}">${BRACELET_URL}</a></li><li>Click the bracelet you need. At checkout, tap <b>&quot;More payment options&quot;</b>.</li><li>Near the bottom of the checkout page, paste your code into <b>&quot;Add discount&quot;</b>.<br><img src="${CRM_SITE_URL}/email/coupon-add-discount.png" alt="Add discount button on the checkout page" width="486" style="max-width:100%;height:auto;margin-top:8px;border:1px solid #e3dff2;border-radius:8px"></li><li>When the total shows <b>$0.00</b>, place your order.</li></ol><p>Need help? Reply to this email.</p>`,
+          text: `Your bracelet coupon code: ${created.code}\n100% off the bracelet and shipping, one use, valid until ${exp}.\n\nHow to use it:\n1. Copy the code, then open our shop: ${BRACELET_URL}\n2. Click the bracelet you need. At checkout, tap "More payment options".\n3. Near the bottom of the checkout page, paste your code into "Add discount".\n4. When the total shows $0.00, place your order.\n\nNeed help? Reply to this email.`,
         })
       }
     } catch {
