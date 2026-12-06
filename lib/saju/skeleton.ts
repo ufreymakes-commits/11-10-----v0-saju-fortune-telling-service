@@ -8,6 +8,8 @@
  * LLM 은 이 결과를 "문장으로 옮기는 일"만 한다.
  */
 
+import { buildCareerStructure } from './career'
+
 export type Group = '비겁' | '식상' | '재성' | '관성' | '인성'
 type El = '목' | '화' | '토' | '금' | '수'
 
@@ -163,11 +165,16 @@ export function buildSkeleton(saju: any, gender: 'male' | 'female') {
   const ranked = totals ? Object.entries(totals).sort((x, y) => y[1] - x[1]) : []
   const dominantTenGod = ranked.length ? { group: ranked[0][0], score: ranked[0][1], ranking: ranked.map(([g, v]) => `${g} ${v}`) } : null
   const strengthFilter: 'Strong' | 'Weak' = saju.expert ? (saju.expert.strong ? 'Strong' : 'Weak') : 'Weak'
-  const careerType = {
+  // 커리어 계산기(career.ts)와 같은 판정을 쓴다: 무료 사실 2와 유료 커리어가 어긋나지 않게. 실패하면 옛 개수 방식으로 돌아간다.
+  let careerType: any = {
     primary: workFormat,                       // Independent | Hybrid | Organizational
     strength: strengthFilter,                  // Strong | Weak  (전문가 점수 60 이상이면 Strong)
     label: `${workFormat} + ${strengthFilter} Day Master`,
   }
+  try {
+    const cs = buildCareerStructure(saju)
+    careerType = { primary: cs.format, strength: cs.strength, label: cs.label, strongStructure: cs.strongStructure, drainingStructure: cs.drainingStructure }
+  } catch (e) { console.error('[v0] buildCareerStructure failed (using count-based careerType):', e) }
 
   return {
     dayMaster: dm,

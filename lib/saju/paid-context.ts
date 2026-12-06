@@ -6,6 +6,7 @@ import { yearGanzi, yearNickname, buildLovePeak } from './romance'
 import { buildLovePeakV2 } from './life-events'
 import { calculateDecadeFortune } from './decade-fortune'
 import { romanizeName } from '../romanize-name'
+import { buildCareerFacts } from './career'
 
 // LLM 에 한글이 들어가면 한글을 그대로 따라 쓰고 뒤에 영어 괄호를 붙인다(그 뒤 한글만 지워져 "(Hurting Officer)" 같은 빈 괄호 문장이 됨).
 // 그래서 프롬프트에 들어가는 신살 이름 / 12운성 / 등급은 미리 영어로 바꿔 둔다.
@@ -142,6 +143,10 @@ export function buildPaidContext(saju: any, gender: 'male' | 'female', reportYea
       if (best) finalFacts.wealthWindow = { ...fmtW(best), note: 'When you name "your strongest money window", use exactly this cycle (years and ages). Never name a Low-scored cycle as the strongest money window.' }
     }
     finalFacts.luckCycles = { previous: i > 0 ? fmt(decs[i - 1]) : null, current: i >= 0 ? fmt(decs[i]) : null, next: i >= 0 && decs[i + 1] ? fmt(decs[i + 1]) : null, all: decs.map(fmt), changesInYear: i >= 0 ? decs[i].endYear : null, note: 'Use these for "current / previous / next" cycle statements. Cite the YEARS (yearsActive), and if you give ages use internationalAges only (never Korean-age numbers). Do not work out the current cycle from age yourself. "all" lists EVERY 10-year cycle with its exact years and ages: when you mention any cycle (including childhood ones) use its years and ages from "all" exactly, never your own numbers, and never mention a cycle that is not in the list.' }
+  }
+  // 커리어 계산기. 아직 프롬프트가 이 값을 쓰도록 바뀌지 않았으므로 CAREER_V31=on 일 때만 붙인다(분량 약 6KB가 모든 프롬프트에 들어가는 것을 막는다).
+  if (process.env.CAREER_V31 === 'on') {
+    try { finalFacts.career = buildCareerFacts(saju) } catch (e) { console.error('[v0] buildCareerFacts failed (continuing without):', e) }
   }
   finalFacts.luckyItems = luckyItems(saju, groupEl)
   finalFacts.orb = buildOrb(saju, finalFacts)

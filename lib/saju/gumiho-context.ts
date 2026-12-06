@@ -1,6 +1,7 @@
 // Gumiho (3 questions) input builder. Deterministic. The LLM only turns these facts into sentences.
 import { tenGod, group } from './expert-core'
 import { yearGanzi, relationsOf } from './romance'
+import { godScores, buildCareerFacts } from './career'
 import { TEN_GODS_ENGLISH, STEM_PRONUNCIATION, BRANCH_PRONUNCIATION } from './constants'
 
 const HIDDEN: Record<string, string[]> = { 자: ['임', '계'], 축: ['계', '신', '기'], 인: ['무', '병', '갑'], 묘: ['갑', '을'], 진: ['을', '계', '무'], 사: ['무', '경', '병'], 오: ['병', '기', '정'], 미: ['정', '을', '기'], 신: ['무', '임', '경'], 유: ['경', '신'], 술: ['신', '정', '무'], 해: ['무', '갑', '임'] }
@@ -194,7 +195,7 @@ const GROUP_TAGS: Record<string, string> = {
 const EL_TAGS: Record<string, string> = { Wood: 'growth, education, design, health & wellness', Fire: 'visibility, media, energy, hospitality', Earth: 'stability, mediation, property, service', Metal: 'precision, technology, finance, quality control', Water: 'flow, information, travel, research, communication' }
 
 /** Career leaning facts (tendency tags only). */
-export function buildCareerLean(saju: any, finalFacts: any) {
+function buildCareerLeanLegacy(saju: any, finalFacts: any) {
   const dm: string = saju.dayPillar.fullNameKorean[0]
   const P = (p: any) => (p?.fullNameKorean ? [p.fullNameKorean[0], p.fullNameKorean[1]] : [null, null])
   const chars: { ch: string; w: number }[] = []
@@ -211,6 +212,29 @@ export function buildCareerLean(saju: any, finalFacts: any) {
     strongestThemes: sorted.slice(0, 2).map(([g]) => ({ theme: EN[g], fits: GROUP_TAGS[g] })),
     quietestTheme: { theme: EN[sorted[4][0]], fits: GROUP_TAGS[sorted[4][0]], meaning: 'an area that takes more conscious effort, not a weakness' },
     usefulElementFits: els.map((e) => ({ element: e, fits: EL_TAGS[e] })),
+  }
+}
+
+/** 커리어 계산기(career.ts)와 같은 판정으로 만든 커리어 경향. 출력 키(strongestThemes 등)는 그대로 두고 workStructure / fieldDirections 를 더했다. */
+export function buildCareerLean(saju: any, finalFacts: any) {
+  const legacy: any = buildCareerLeanLegacy(saju, finalFacts)
+  try {
+    // 점수: 자리 가중치 + 지장간(25%) 기준 십성 그룹 점수 (옛 임의 가중치 대신)
+    const gs = godScores(saju)
+    const tot: Record<string, number> = { 비겁: 0, 식상: 0, 재성: 0, 관성: 0, 인성: 0 }
+    for (const x of Object.values(gs)) tot[x.group] += x.score
+    const sorted = Object.entries(tot).sort((a, b) => b[1] - a[1])
+    const EN: Record<string, string> = { 비겁: 'Peer stars', 식상: 'Output stars', 재성: 'Wealth stars', 관성: 'Authority stars', 인성: 'Resource stars' }
+    const f: any = buildCareerFacts(saju)
+    return {
+      ...legacy,
+      strongestThemes: sorted.slice(0, 2).map(([g]) => ({ theme: EN[g], fits: GROUP_TAGS[g] })),
+      workStructure: { relationToOrganisations: f.grip?.relationToOrganisations, howTheyWork: f.howTheyWork, whereItWearsThemDown: f.whereItWearsThemDown, seatsThatFit: f.seatsThatFit, seatsToAvoid: f.seatsToAvoid },
+      fieldDirections: (f.fields?.ranked ?? []).map((x: any) => ({ direction: x.field, examples: x.roles })),
+    }
+  } catch (e) {
+    console.error('[v0] career engine in buildCareerLean failed (using legacy tags):', e)
+    return legacy
   }
 }
 
