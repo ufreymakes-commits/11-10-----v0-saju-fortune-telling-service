@@ -171,9 +171,11 @@ export function buildSkeleton(saju: any, gender: 'male' | 'female') {
     strength: strengthFilter,                  // Strong | Weak  (전문가 점수 60 이상이면 Strong)
     label: `${workFormat} + ${strengthFilter} Day Master`,
   }
+  let careerEngine: ReturnType<typeof buildCareerStructure> | null = null
   try {
     const cs = buildCareerStructure(saju)
     careerType = { primary: cs.format, strength: cs.strength, label: cs.label, strongStructure: cs.strongStructure, drainingStructure: cs.drainingStructure }
+    careerEngine = cs
   } catch (e) { console.error('[v0] buildCareerStructure failed (using count-based careerType):', e) }
 
   return {
@@ -184,12 +186,15 @@ export function buildSkeleton(saju: any, gender: 'male' | 'female') {
     careerType,
     dominant: { element: dominantElement, group: dominantGroup, tiedAtCount: tied, rule: '8글자 개수 최다 → 동률은 지장간 가중' },
     missingElements,
-    officerStatus,
+    // 커리어 계산기 판정이 기준. (옛 개수 방식은 엔진 실패 시에만 쓴다)
+    officerStatus: careerEngine ? ({ none: '무관', hidden: '관성숨음', fit: '관성적정', heavy: '관성강', channeled: '관성강(인성이 받침)', mixed: '관살혼잡' } as Record<string, string>)[careerEngine.officerState] : officerStatus,
     flags,
     groupCount,
-    independence: { A, Bprime: Bp, gap, workFormat, note: "B'=관성+정재 (인성 제외)" },
+    // A/B 개수는 커리어 계산기의 판정과 어긋날 수 있어 엔진이 성공하면 내보내지 않는다. 최종 일하는 형태는 careerType 이 기준.
+    independence: careerEngine ? { workFormat: careerEngine.format, note: 'Final work format comes from careerType (strength band x officer state). No separate A/B count.' } : { A, Bprime: Bp, gap, workFormat, note: "B'=관성+정재 (인성 제외)" },
     monthBranch: { tenGod: gods['monthBranch'], clashed: monthBranchClashed },
-    industry: INDUSTRY[dominantElement],
+    // 업종: 커리어 계산기의 순위 (재성·용신·재능 오행 점수). 우세 오행만으로 정하던 옛 표는 엔진 실패 시에만 쓴다.
+    industry: careerEngine ? { ranked: careerEngine.fields } : INDUSTRY[dominantElement],
     shinsalModifiers,
     spouse,
     relations: Object.fromEntries(Object.entries(rel).map(([k, v]) => [k, v])),

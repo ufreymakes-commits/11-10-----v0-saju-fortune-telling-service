@@ -824,5 +824,7 @@ export function buildCareerStructure(saju: any) {
     format, strength, label: `${format} + ${strength} Day Master`,
     strongStructure: c.q2_grip.relation.en as string,
     drainingStructure: (c.avoid[0]?.en ?? null) as string | null,
+    officerState: state,
+    fields: (c.industry.fields as any[]).map((f) => ({ field: f.field as string, roles: (f.roles as any[]).map((r) => r.role as string) })),
   }
 }
