@@ -160,7 +160,8 @@ export async function POST(request: Request) {
         const headlineEn: string[] = (expert.headline?.elements ?? []).map((k: string) => KO2EN[k]).filter(Boolean)
         expertFacts = {
           note: 'Pre-calculated FINAL facts. Do not recompute strength, yongsin, gyeokguk, shinsal or relations.',
-          skeleton: buildSkeleton(saju_data, gender === 'female' ? 'female' : 'male'),
+          // 무료 리포트에는 직업명·업종 방향이 나가지 않는다 (유료 전용). 데이터 단계에서 제거해 AI가 새어 쓸 여지를 없앤다.
+          skeleton: (() => { const { industry: _industry, ...rest } = buildSkeleton(saju_data, gender === 'female' ? 'female' : 'male') as any; return rest })(),
           shinsalByPillar: (saju_data as any).expertSinsal || {},
           ...(headlineEn.length
             ? {
@@ -333,7 +334,7 @@ OUTPUT FORMAT(ONLY JSON):
     "core_energy": "일간 OOO와 월지 OOO의 관계 분석",
     "dominant_element_effect": "가장 강한 오행(XX)이 직업/성격에 미치는 팩트",
     "missing_element_effect": "없는 오행(XX)이 유발하는 내면의 결핍/갈등",
-    "career_logic": "expertFacts.skeleton 의 careerType·industry.ranked 를 근거로 한 직업군 도출"
+    "career_logic": "expertFacts.skeleton.careerType 을 근거로 한 일하는 구조 도출 (직업명·업종 금지)"
   },
   "facts": [
     {"id": 1, "title": "[Title 1]", "content": "[2-3 sentences] ⟦pointer1⟧ ⟦pointer2⟧"},
@@ -418,7 +419,7 @@ If your output must be Google-Docs-ready, also instruct:
 
 ----
 
-Career data source (read-only): use expertFacts.skeleton.careerType (label, strongStructure, drainingStructure), expertFacts.skeleton.industry.ranked (field directions), expertFacts.skeleton.officerStatus and expertFacts.skeleton.independence. These are pre-computed by the career engine. Do NOT re-derive career type, work format or industries from the pillars yourself, and do not invent a separate rule chain.
+Career data source (read-only): use expertFacts.skeleton.careerType (label, strongStructure, drainingStructure), expertFacts.skeleton.officerStatus and expertFacts.skeleton.independence. These are pre-computed by the career engine. Do NOT re-derive career type or work format from the pillars yourself, and do not invent a separate rule chain. Do NOT name any job titles or industries/fields anywhere in the career analysis (work structure only).
 
 --------------------------------------------------------------------------------------------------------
 
@@ -465,7 +466,7 @@ Respond ONLY in JSON format.`
 ※ dominant_ten_god 는 expertFacts.skeleton.dominantTenGod.group 값을 그대로 쓴다. dominant_element 는 expertFacts.skeleton.dominant.element 를 그대로 쓴다. 직접 다시 판단하지 말 것.
 3. 사회적 유전자 (격국)
 ※ yongsin 은 allSajuData.yongsin.headline 을 따른다. source 가 '조후'이면 조후 오행이 최우선 용신이다.
-4. [Career Deep-Dive]: expertFacts.skeleton 의 careerType·industry.ranked 를 근거로 한 'Structural Core'와 'Talent & Aura' 분석. 3개 이상의 구체적 직업군 명시.
+4. [Career Deep-Dive]: expertFacts.skeleton.careerType 을 근거로 한 'Structural Core'와 'Talent & Aura' 분석. 직업명·업종은 쓰지 않고 일하는 구조·재능의 성격만 쓴다.
 ※ independence_index_type 은 expertFacts.skeleton.careerType.label 을 그대로 복사한다. 신강/신약(Strong/Weak) 판단은 expertFacts.skeleton.strengthFilter 만 따른다. 직접 판단하지 말 것.
 5. (이번 단계에서는 연애/결혼을 분석하지 않는다. 출력에 포함하지 말 것.)
 6. 심리적 갈증 (없는 오행/십신)
@@ -497,7 +498,7 @@ OUTPUT FORMAT (JSON ONLY):
     "independence_index_type": "Primary Classification (A vs B) + Strength Filter (단, 핵심 타입명만 짧게)",
     "structural_core": "Month Branch DNA와 Independence Index를 결합한 조직적 위치 분석 (단, 최대 3단어 키워드로 압축)",
     "talent_aura": "Five Elements Industry와 Shinsal을 결합한 외적 재능과 아우라 분석 (단, 최대 3단어 키워드로 압축)",
-    "specific_recommendations": ["Job 1", "Job 2", "Job 3", "..."]
+    "specific_recommendations": []
   },
 
   "psychological_thirst": {
