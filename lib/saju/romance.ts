@@ -36,7 +36,8 @@ const TYPE_EN: Record<string, string> = {
   원진: 'Wonjin (Resentment)', 해: 'Hae (Harm)', 파: 'Pa (Break)', 형: 'Hyeong (Penalty)', 자형: 'Ja-Hyeong (Self-Penalty)', 삼합: 'Samhap (Triple Harmony)', 반합: 'Banhap (Half Harmony)',
 }
 function enLabel(r: Rel): string {
-  const chars = [...r.label.split(/합|충|원진|해|파|형|삼합|반합|지세지형|무은지형|무례지형|자형/)[0]]
+  // 앞에서부터 간지 글자만 모은다. (예전 split 방식은 지지 '해(亥)'를 관계 '해(害)'로 잘라 "해사충"이 " Chung"이 됐다)
+  const chars = [...(r.label.match(/^[갑을병정무기경신임계자축인묘진사오미유술해]+/)?.[0] ?? '')].slice(0, r.type === '삼합' ? 3 : 2)
   const names = chars.map(ROMAN).join('-')
   return `${names} ${TYPE_EN[r.type] ?? r.type}`
 }
