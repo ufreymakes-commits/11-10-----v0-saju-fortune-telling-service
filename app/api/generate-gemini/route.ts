@@ -810,7 +810,7 @@ OUTPUT FORMAT (JSON ONLY):
 {
   "facts": [
     {"id": 1, "title": "[Personality/Energy]", "content": "[2 sentences]"},
-    {"id": 2, "title": "[Career Structure]", "content": "[2 sentences: 힘이 나는 구조 + 닳는 구조(상황으로) + 호기심, 직무·분야·직업명·사주용어 금지]"},
+    {"id": 2, "title": "[Career Structure]", "content": "[2-3 sentences: 일상 장면으로 힘이 나는 구조 + 닳는 구조, 마지막은 필수 마지막 문장(유료 레포트 안내). 직업명·산업분야·사주용어 금지]"},
     {"id": 3, "title": "[Life Pattern]", "content": "[2 sentences: 과거에 반복된 패턴 + 위로와 Curiosity Gap]"}
   ]
 }
