@@ -12,8 +12,13 @@ export function sectionsModel(): string {
 /** Google(Gemini) 모델일 때만 thinkingConfig 를 보낸다. 다른 공급자는 옵션 없이 호출. */
 export const isGoogleModel = (model: string) => model.startsWith('google/')
 export function thinkingOptionsFor(model: string, thinkingConfig: Record<string, unknown>): any {
-  return isGoogleModel(model) ? { google: { thinkingConfig } } : undefined
+  if (isGoogleModel(model)) return { google: { thinkingConfig } }
+  // Claude: 생각(thinking) 토큰이 maxOutputTokens 를 먹어 'length' 로 잘리는 것을 막기 위해 끈다.
+  if (model.startsWith('anthropic/')) return { anthropic: { thinking: { type: 'disabled' } } }
+  return undefined
 }
+/** Gemini 가 아닌 모델은 사고 토큰이 없으므로 출력 상한에 여유를 준다. */
+export const outputBudgetFor = (model: string, base: number) => (isGoogleModel(model) ? base : Math.round(base * 2))
 /** Gemini 가 아니면 thinking 설정 재시도 의미가 없으므로 한 번만 시도하도록 설정 목록을 줄인다. */
 export function thinkingConfigsFor<T>(model: string, configs: T[]): T[] {
   return isGoogleModel(model) ? configs : configs.slice(0, 1)

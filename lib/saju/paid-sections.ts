@@ -2,7 +2,7 @@
 // 섹션마다 "고객이 궁금해하는 질문 목록"에 답하는 한 덩어리 글을 쓰고, 번호 붙은 카드 문장만 코드가 잘라 카드 JSON으로 만든다.
 // 이 파일은 기존 파이프라인(paid-notes.ts / route.ts)을 건드리지 않는다. 스위치가 꺼져 있으면 아무 데서도 호출되지 않는다.
 import { generateText } from 'ai'
-import { sectionsModel, thinkingOptionsFor, thinkingConfigsFor } from '@/lib/ai/models'
+import { sectionsModel, thinkingOptionsFor, thinkingConfigsFor, outputBudgetFor } from '@/lib/ai/models'
 import { TAILS } from './tails'
 import { stripCjkDeep } from './gumiho-context'
 
@@ -506,11 +506,13 @@ async function callModel(args: { system: string; prompt: string; maxOutputTokens
         model: modelId,
         system: args.system,
         prompt: args.prompt,
-        maxOutputTokens: args.maxOutputTokens,
+        maxOutputTokens: outputBudgetFor(modelId, args.maxOutputTokens),
         temperature: args.temperature,
         providerOptions: thinkingOptionsFor(modelId, thinkingConfig as any),
         abortSignal: AbortSignal.timeout(args.timeoutMs),
       })
+      const u: any = result.usage
+      console.log('[v0] sections call usage', JSON.stringify({ model: modelId, finishReason: result.finishReason, inputTokens: u?.inputTokens, outputTokens: u?.outputTokens, reasoningTokens: u?.outputTokenDetails?.reasoningTokens ?? u?.reasoningTokens, chars: result.text?.length }))
       if (result.finishReason === 'length') throw new Error('output truncated (finishReason: length)')
       if (args.validate) args.validate(result.text)
       return result
