@@ -266,9 +266,9 @@ const REGULAR_CARD_MAX = 260
 const SPECIAL_CARD_MAX = 300
 const REPAIR_MAX_CARDS = 12
 
-type ProblemKind = 'long' | 'repeated' | 'truth-bomb' | 'duplicate' | 'guard' | 'promise' | 'relation' | 'year' | 'month'
+type ProblemKind = 'long' | 'repeated' | 'truth-bomb' | 'duplicate' | 'guard' | 'promise' | 'relation' | 'year' | 'month' | 'placeholder'
 // 수리 대상이 상한을 넘으면 앞쪽 종류부터 고친다.
-const PROBLEM_PRIORITY: ProblemKind[] = ['year', 'month', 'relation', 'guard', 'promise', 'truth-bomb', 'long', 'repeated', 'duplicate']
+const PROBLEM_PRIORITY: ProblemKind[] = ['placeholder', 'year', 'month', 'relation', 'guard', 'promise', 'truth-bomb', 'long', 'repeated', 'duplicate']
 const problemRank = (card: { problems: Array<{ kind: ProblemKind }> }) =>
   Math.min(...card.problems.map((p) => PROBLEM_PRIORITY.indexOf(p.kind)))
 interface ProblemCard {
@@ -412,6 +412,12 @@ function findProblemCards(
         if (badYears.length > 0) addProblem('year', badYears.join(', '))
       }
 
+      // a-2b) 남은 자리표시자: 카드 안의 [대괄호 표시]는 미완성 문장이다 (예: "[5b-placeholder]")
+      if (extra.sectionsMode) {
+        const leftover = text.match(/\[[^\]]{1,60}\]/)
+        if (leftover) addProblem('placeholder', leftover[0])
+      }
+
       // a-3) 월: 말한 달이 데이터와 어긋나면(마찰 달을 좋은 달로, 재물 기회가 없는 달을 재물 달로, 달 범위, 틀린 연도) 문제 카드
       if (extra.sectionsMode && extra.monthFacts) {
         const monthIssues = findMonthProblems(text, extra.monthFacts)
@@ -496,6 +502,8 @@ async function repairProblemCards(
           return `It makes a promise ("${p.detail}"). Rewrite it as a tendency ("tends to", "may", "the chart leans toward"), with no guarantee and no certainty, keeping the same facts and years and staying shorter than ${limit} characters.`
         if (p.kind === 'truth-bomb')
           return `Another Truth Bomb card already uses the same main chart item ('${p.detail}'). Pick a DIFFERENT chart item from FINAL FACTS, keep the "Truth Bomb: " prefix, and stay shorter than ${limit} characters.`
+        if (p.kind === 'placeholder')
+          return `It contains an unfinished marker ${p.detail}. Remove the marker. If a sentence is left incomplete, finish it naturally in the same voice with a concrete, chart-grounded line, no brackets, keeping the same facts and staying shorter than ${limit} characters.`
         if (p.kind === 'month')
           return `It names a month that does not match the data (${p.detail}). Rewrite it so it names NO month at all (use plain words such as "in the coming months" or "later next year"), unless a month from this list fits what the card says: ${options.monthGuidance ?? 'none'}. Never write a range of months. Keep everything else and stay shorter than ${limit} characters.`
         if (p.kind === 'year')
