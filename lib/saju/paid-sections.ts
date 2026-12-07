@@ -559,6 +559,8 @@ export function parseWriterOutput(text: string, expectedSections: number[]): Par
       const verdict = line.match(/^VERDICT:\s*(.*)$/i)
       if (verdict) { cur.verdict = verdict[1]; inCard = false; continue }
       if (/^(FELT QUESTION|EVIDENCE|ADVICE PLAN)/i.test(line)) { inCard = false; continue }
+      // A line that is only a bracket marker (e.g. "[5b-placeholder]") is a stray mark by the model, never card text.
+      if (/^\[[^\]]*\]$/.test(line)) continue
       if (inCard && line) cur.cards[cur.cards.length - 1] += ' ' + line
       continue
     }
