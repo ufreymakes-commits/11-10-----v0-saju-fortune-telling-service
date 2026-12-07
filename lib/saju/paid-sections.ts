@@ -39,10 +39,12 @@ const SECTION_RULES: Record<number, string> = {
   (2) outside versus inside: what other people see versus what really goes on in you, shown through one concrete everyday moment;
   (3) the Orb: say SECTION DATA orb.name exactly, word for word, and why this chart has it, using orb.subtitle. If orb is null, describe the Day Master's picture in nature instead;
   (4) rarity: use ONLY orb.rarity elementPattern.text and missingElement.text. Call something "rare" only if oneIn >= 50 or the percent is <= 20, otherwise state it neutrally. NEVER mention the Day Pillar or "1 in 60". If there is no rarity data, write a normal card.
+- SECTION DATA natalProfile is hidden evidence, not wording to copy. Use natalProfile.landscape (the Day Master scene plus the birth season) to paint ONE image of this person in cards 1-2, then use elementBalance and tenGodBalance lines (what is overflowing, what is nearly empty) and structure to explain what you enjoy, what keeps not going your way, and the trait that sets you apart. Translate every line into everyday scenes and feelings; never write words like element names, "Day Master", ten-god names or percentages.
 - Card 1 uses a warm image (garden, sunlight, steady ground).
 - Cover "what you have naturally enjoyed or been drawn to" and "what keeps not going your way and frustrates you", then the one trait that makes you different from most people.`,
   2: `- NO YEARS AND NO AGES AT ALL in this section: never write a four-digit year, never write "at age 7" or "in your twenties" as a date. Speak in life stages instead ("as a small kid", "around the time you started school", "in your teens"). The chart data for this section deliberately has no years.
 - Many people grow up happy: do not force a wound the chart does not show. Say what was plentiful as well as what was missing.
+- SECTION DATA natalProfile.tenGodBalance shows which life themes were overflowing and which nearly empty from the start. Use it, translated into everyday scenes, for "what overflowed, what was short, how you filled the gap", and never name the data terms.
 - Cover mother, father and siblings (only what the chart shows; if nothing is shown, say the family picture is quiet and talk about the child's inner world), what overflowed and what was short, how you filled the gap, what was hard, and what you got lost in.`,
   3: `- Where you are now: the current 10-year stretch of life (say what kind of season it is in plain words; you may give its years from SECTION DATA luckCycles.current.yearsActive and the reader's age from the CUSTOMER block), the strength that carried you here, your charm, the gap between who you want to be and who you actually are and whether and how it can change, one sincere compliment, one blunt thing you need to hear, a blessing you already enjoy, and one habit of the mind that is hard to quit.
 - Use the cycle years and ages ONLY as listed in luckCycles. The same cycle always has the same years and ages.`,
@@ -140,6 +142,8 @@ Write nothing before the first mark and nothing after the last. The card lines [
 // ---------------------------------------------------------------------------------------------
 // 입력 모음
 // ---------------------------------------------------------------------------------------------
+import type { NatalProfile } from './natal-profile'
+
 export interface SectionInputs {
   displayName: string
   gender: string
@@ -160,6 +164,8 @@ export interface SectionInputs {
   guardBlock: string
   /** buildRequiredSentenceList(finalFacts, reportYear) 의 결과: [주제 문장, 연애 피크 문장, 커리어 문장, 재물 문장] */
   requiredSentences: string[]
+  /** 섹션 1·2용 타고난 구조(풍경, 오행·십성 과다/결핍, 구조). 없으면 생략. */
+  natalProfile?: NatalProfile
 }
 
 const pick = (o: any, keys: string[]) => {
@@ -182,7 +188,7 @@ export function buildSectionSlice(n: number, inp: SectionInputs): any {
   const lite = pick(ff, ['reportYear', 'dayMaster', 'strength', 'gyeokguk', 'yongsin', 'tenGodsByPosition', 'tenGodsByGod', 'sinsalByPillar'])
   switch (n) {
     case 1:
-      return { ...lite, orb: ff.orb ?? null, englishChart: chart }
+      return { ...lite, orb: ff.orb ?? null, natalProfile: inp.natalProfile ?? null, englishChart: chart }
     case 2: {
       const early = Array.isArray(lc?.all)
         ? lc.all.slice(0, 2).map((c: any) => ({ ganzi: c.ganzi, stemTenGodEn: c.stemTenGodEn, twelveStar: c.twelveStar, score: c.score }))
@@ -192,6 +198,7 @@ export function buildSectionSlice(n: number, inp: SectionInputs): any {
         natalRelations: chart.natalRelations,
         natalPillars: chart.natalPillars,
         earlyLifeCycles: early,
+        natalProfile: inp.natalProfile ? { tenGodBalance: inp.natalProfile.tenGodBalance, elementBalance: inp.natalProfile.elementBalance } : null,
         earlyLifeCyclesNote: 'The first two 10-year stretches of life, childhood to early adulthood. Years and ages are intentionally removed: write NO years and NO ages in this section.',
       }
     }

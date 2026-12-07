@@ -22,6 +22,7 @@ import {
 } from '@/lib/saju/paid-notes'
 import { runSectionsPipeline, SECTION_CARD_MAX, type SectionInputs } from '@/lib/saju/paid-sections'
 import { buildCareerFacts } from '@/lib/saju/career'
+import { buildNatalProfile } from '@/lib/saju/natal-profile'
 import { focusYearFor } from '@/lib/report-year'
 import { buildLookBacks } from '@/lib/saju/life-events'
 
@@ -1020,6 +1021,7 @@ function prepareSectionInputs(a: {
     freeFacts: stripCjkDeep(a.freeFacts),
     freeInterpretation: stripCjkDeep(a.freeInterpretation),
     lookBacks,
+    natalProfile: (() => { try { return buildNatalProfile(a.sajuData) } catch (e) { console.error('[v0] natalProfile failed (continuing without):', e); return undefined } })(),
     careerLean: inputs.careerLean,
     guardBlock: buildGuardBlock(inputs.finalFacts),
     requiredSentences: buildRequiredSentenceList(inputs.finalFacts, a.reportYear),
