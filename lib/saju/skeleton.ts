@@ -8,8 +8,6 @@
  * LLM 은 이 결과를 "문장으로 옮기는 일"만 한다.
  */
 
-import { buildCareerStructure } from './career'
-
 export type Group = '비겁' | '식상' | '재성' | '관성' | '인성'
 type El = '목' | '화' | '토' | '금' | '수'
 
@@ -165,18 +163,11 @@ export function buildSkeleton(saju: any, gender: 'male' | 'female') {
   const ranked = totals ? Object.entries(totals).sort((x, y) => y[1] - x[1]) : []
   const dominantTenGod = ranked.length ? { group: ranked[0][0], score: ranked[0][1], ranking: ranked.map(([g, v]) => `${g} ${v}`) } : null
   const strengthFilter: 'Strong' | 'Weak' = saju.expert ? (saju.expert.strong ? 'Strong' : 'Weak') : 'Weak'
-  // 커리어 계산기(career.ts)와 같은 판정을 쓴다: 무료 사실 2와 유료 커리어가 어긋나지 않게. 실패하면 옛 개수 방식으로 돌아간다.
-  let careerType: any = {
+  const careerType = {
     primary: workFormat,                       // Independent | Hybrid | Organizational
     strength: strengthFilter,                  // Strong | Weak  (전문가 점수 60 이상이면 Strong)
     label: `${workFormat} + ${strengthFilter} Day Master`,
   }
-  let careerEngine: ReturnType<typeof buildCareerStructure> | null = null
-  try {
-    const cs = buildCareerStructure(saju)
-    careerType = { primary: cs.format, strength: cs.strength, label: cs.label, strongStructure: cs.strongStructure, drainingStructure: cs.drainingStructure }
-    careerEngine = cs
-  } catch (e) { console.error('[v0] buildCareerStructure failed (using count-based careerType):', e) }
 
   return {
     dayMaster: dm,
@@ -186,15 +177,12 @@ export function buildSkeleton(saju: any, gender: 'male' | 'female') {
     careerType,
     dominant: { element: dominantElement, group: dominantGroup, tiedAtCount: tied, rule: '8글자 개수 최다 → 동률은 지장간 가중' },
     missingElements,
-    // 커리어 계산기 판정이 기준. (옛 개수 방식은 엔진 실패 시에만 쓴다)
-    officerStatus: careerEngine ? ({ none: '무관', hidden: '관성숨음', fit: '관성적정', heavy: '관성강', channeled: '관성강(인성이 받침)', mixed: '관살혼잡' } as Record<string, string>)[careerEngine.officerState] : officerStatus,
+    officerStatus,
     flags,
     groupCount,
-    // A/B 개수는 커리어 계산기의 판정과 어긋날 수 있어 엔진이 성공하면 내보내지 않는다. 최종 일하는 형태는 careerType 이 기준.
-    independence: careerEngine ? { workFormat: careerEngine.format, note: 'Final work format comes from careerType (strength band x officer state). No separate A/B count.' } : { A, Bprime: Bp, gap, workFormat, note: "B'=관성+정재 (인성 제외)" },
+    independence: { A, Bprime: Bp, gap, workFormat, note: "B'=관성+정재 (인성 제외)" },
     monthBranch: { tenGod: gods['monthBranch'], clashed: monthBranchClashed },
-    // 업종: 커리어 계산기의 순위 (재성·용신·재능 오행 점수). 우세 오행만으로 정하던 옛 표는 엔진 실패 시에만 쓴다.
-    industry: careerEngine ? { ranked: careerEngine.fields } : INDUSTRY[dominantElement],
+    industry: INDUSTRY[dominantElement],
     shinsalModifiers,
     spouse,
     relations: Object.fromEntries(Object.entries(rel).map(([k, v]) => [k, v])),

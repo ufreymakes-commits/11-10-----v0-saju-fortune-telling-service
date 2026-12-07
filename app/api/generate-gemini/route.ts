@@ -160,8 +160,7 @@ export async function POST(request: Request) {
         const headlineEn: string[] = (expert.headline?.elements ?? []).map((k: string) => KO2EN[k]).filter(Boolean)
         expertFacts = {
           note: 'Pre-calculated FINAL facts. Do not recompute strength, yongsin, gyeokguk, shinsal or relations.',
-          // 무료 리포트에는 직업명·업종 방향이 나가지 않는다 (유료 전용). 데이터 단계에서 제거해 AI가 새어 쓸 여지를 없앤다.
-          skeleton: (() => { const { industry: _industry, ...rest } = buildSkeleton(saju_data, gender === 'female' ? 'female' : 'male') as any; return rest })(),
+          skeleton: buildSkeleton(saju_data, gender === 'female' ? 'female' : 'male'),
           shinsalByPillar: (saju_data as any).expertSinsal || {},
           ...(headlineEn.length
             ? {
@@ -334,13 +333,13 @@ OUTPUT FORMAT(ONLY JSON):
     "core_energy": "일간 OOO와 월지 OOO의 관계 분석",
     "dominant_element_effect": "가장 강한 오행(XX)이 직업/성격에 미치는 팩트",
     "missing_element_effect": "없는 오행(XX)이 유발하는 내면의 결핍/갈등",
-    "career_logic": "expertFacts.skeleton.careerType 을 근거로 한 일하는 구조 도출 (직업명·업종 금지)"
+    "career_logic": "STEP 1~8 규칙에 따른 정확한 직업군 도출 (예: 금/관성 과다 -> 경찰, 군인, 감사관)"
   },
   "facts": [
     {"id": 1, "title": "[Title 1]", "content": "[2-3 sentences] ⟦pointer1⟧ ⟦pointer2⟧"},
     {"id": 2, "title": "[Title 2]", "content": "[2-3 sentences] ⟦pointer1⟧ ⟦pointer2⟧"},
     {"id": 3, "title": "[Title 3]", "content": "[2-3 sentences] ⟦pointer1⟧ ⟦pointer2⟧"},
-    {"id": 4, "title": "[Career/Social]", "content": "[2-3 sentences: work structure only, no job titles or industries] ⟦pointer1⟧ ⟦pointer2⟧"},
+    {"id": 4, "title": "[Career/Social]", "content": "[2-3 sentences: industry+role] ⟦pointer1⟧ ⟦pointer2⟧"},
     {"id": 5, "title": "[Title 5]", "content": "[2-3 sentences] ⟦pointer1⟧ ⟦pointer2⟧"},
     {"id": 6, "title": "[Title 6]", "content": "[2-3 sentences] ⟦pointer1⟧ ⟦pointer2⟧"},
     {"id": 7, "title": "[Title 7]", "content": "[2-3 sentences] ⟦pointer1⟧ ⟦pointer2⟧"},
@@ -419,7 +418,227 @@ If your output must be Google-Docs-ready, also instruct:
 
 ----
 
-Career data source (read-only): use expertFacts.skeleton.careerType (label, strongStructure, drainingStructure), expertFacts.skeleton.officerStatus and expertFacts.skeleton.independence. These are pre-computed by the career engine. Do NOT re-derive career type or work format from the pillars yourself, and do not invent a separate rule chain. Do NOT name any job titles or industries/fields anywhere in the career analysis (work structure only).
+Add-on Rule for Industries or roles that feel aligned with their pattern. (Specific Job Recommendations)
+After interpreting the client’s work style and talents, you must include an additional subsection titled “Specific Career Paths (Based on 財·官·傷 Balance)”.
+In this subsection:
+
+Purpose: Analyze the client’s talents, energy flow, career orientation, and recommend modern occupational paths based on Saju (Four Pillars of Destiny).
+
+Career Core Logic:
+Month Branch → Base Type  
++ Ten Gods → Money-Making Mechanism  
++ Five Elements → Industry  
++ Day Master Strength / Authority → Work Format  
++ Yongshin → Final Filter  
++ Shinsal → Detail Modifiers  
++ Daewoon → Current State  
+
+You MUST follow this exact sequence internally:
+
+--------------------------------------------------
+
+STEP 1. Determine the core career type using the MONTH BRANCH.
+
+- Extract the hidden stems (지장간) of the Month Branch.
+- Convert them into Ten Gods relative to the Day Master.
+- Select the dominant Ten God → this defines the base career DNA.
+
+IMPORTANT:
+- Always prioritize the PRIMARY hidden stem (본기).
+- Secondary and tertiary stems are used ONLY as supporting tendencies.
+
+Reference (Ten Gods → Career Meaning):
+
+Jeonggwan → structured organizations, government, law, administration, stable careers  
+Pyeongwan → competitive environments, pressure-based roles, military, police, performance-driven systems  
+
+Jeongjae → stable income, corporate roles, financial management  
+Pyeonjae → business, sales, trade, investment, fast money flow  
+
+Sikshin → production, technical skills, food, physical work, steady output  
+Sanggwan → content, design, art, planning, expression, creator roles  
+
+Jeongin → education, research, counseling, academia, theory, certification-based careers  
+Pyeonin → psychology, philosophy, strategy, analysis, unconventional knowledge  
+
+Bigyeon → self-employment, freelance, independent expertise  
+Geopjae → competition, sales, trading, network-driven income  
+
+Exception Rule for Clashed Month Branch: If the Month Branch is affected by a Clash (충/Chung), their career foundation may experience shifts. In this case, strongly guide the career recommendation toward highly mobile jobs, project-based work, freelancing, or unconventional specialized roles rather than a stable, single-workplace corporate environment.
+--------------------------------------------------
+
+STEP 2. Identify secondary tendencies from remaining hidden stems.
+
+- Use them to expand personality layers
+(e.g., knowledge + expression + independence)
+
+--------------------------------------------------
+
+STEP 3. Determine the core career direction:
+
+- Dominant Five Element → defines INDUSTRY  
+- Strongest Ten God → defines MONEY-MAKING MECHANISM  
+
+Reference (Five Elements → Industry):
+
+Wood → education, growth, content, planning, development  
+Fire → media, broadcasting, marketing, influence, entertainment  
+Earth → real estate, operations, management, systems, structure  
+Metal → finance, law, technology, data, analysis  
+Water → trade, logistics, communication, distribution, platforms  
+
+IMPORTANT:
+- Do NOT recalculate element strength.
+- Use the provided Five Element scores ONLY.
+- If tied, prioritize:
+  → Month Branch seasonal influence
+  → Month Branch element
+
+--------------------------------------------------
+
+CONFLICT RESOLUTION (MANDATORY):
+
+If multiple directions appear:
+
+- Do NOT present them as equal options.
+
+Assign roles:
+
+1. Month Branch Ten God → defines STYLE (how they operate)
+2. Strongest Ten God → defines CORE FUNCTION (what they actually do)
+
+The final output MUST integrate both into ONE coherent direction.
+
+--------------------------------------------------
+
+STEP 4. Work Format Logic: The Independence Index
+Purpose: To determine the client’s ideal work environment by calculating the balance between "Independent Energy" and "Organizational Energy," then filtering it through "Day Master Strength."
+
+1. Calculate the Independence Index
+Independent Energy (A): Sum of Bi-geop (Self/Independence) + Sik-sang (Expression/Output) + + Pyeon-jae (Indirect Wealth/Risk-taking)
+
+Organizational Energy (B): Sum of Gwan-seong (Authority/Compliance) + In-seong (Resource/Acceptance/Endurance) + Jeong-jae (Direct Wealth/Stable Income)
+
+2. Primary Classification (A vs. B)
+A >> B (Independent Type): * Conclusion: "Living as a cog in a machine eats away at your soul."
+
+Format: Entrepreneurship, Solo-business, Freelancing.
+
+A ≒ B (Hybrid/Specialist Type): * Conclusion: "An autonomous professional within a structured organization."
+
+Format: Field work, Sales, Project-based contracts, Academia/Professors.
+
+B > A (Organizational Type): * Conclusion: "Best performance is achieved when protected by a stable system."
+
+Format: Public institutions, Large corporations, Stable salaried employees.
+
+3. Secondary Filter: Energy Intensity (Day Master Strength)
+Combine the Primary Classification with Day Master Strength (Strong vs. Weak) to define the final work persona:
+
+Type 1. A >> B (Independent) + Strong Day Master
+
+Persona: The True Predator. * Description: Being a subordinate causes actual physical or mental distress. A self-made CEO or a "bulldozer" type entrepreneur who executes with high conviction.
+
+Keywords: #Self-Directed #Bulldozer #Certainty
+
+Type 2. A >> B (Independent) + Weak Day Master
+
+Persona: The Sensitive Freelancer. * Description: Dislikes organizational control but finds full responsibility overwhelming. Best suited for high-skill specialized roles, remote work, or freelance positions with clear boundaries.
+
+Keywords: #RemoteWork #SpecializedExpertise #EnergyManagement
+
+Type 3. B > A (Organizational) + Strong Day Master
+
+Persona: The Power Player / Executive Leader. * Description: Thrives by climbing the ladder to seize power within a large organization. Uses the company’s resources to realize personal ambitions.
+
+Keywords: #Management #OrganizationalPower #PoliticalSavvy
+
+Type 4. B > A (Organizational) + Weak Day Master
+
+Persona: The Perfect Supporter. * Description: Feels most secure when the system provides protection and clear rules. An ideal fit for stable public service or administrative roles in large corporations.
+
+Keywords: #Stability #Compliance #WorkLifeBalance
+
+--------------------------------------------------
+
+STEP 5. Apply Yongshin:
+
+- Use Yongshin ONLY as a final decision filter
+- Do NOT generate careers directly from Yongshin
+
+Yongshin adjusts:
+→ direction selection  
+→ success strategy  
+
+Examples:
+Water Yongshin → success through communication, flow, networking  
+Wood Yongshin → success through growth, structure, branding  
+
+--------------------------------------------------
+
+STEP 6. Apply Shinsal (detail modifiers):
+
+Primary (direct career impact):
+- Yeokma → mobility, travel, trade, global work, freelance
+- Dohwa → public exposure, content, SNS, entertainment, branding
+- Hyeonchim → precision, technology, IT, medical, design
+- Jangseong → leadership, authority, management roles
+- Gwaegang → power, dominance, CEO, law, military, strong leadership
+
+Secondary (expression/emotional modifiers):
+- Hwagae → art, philosophy, religion, depth-based work
+- Hongyeom → attractiveness, beauty, fashion, influencer
+- Mangsin → viral, controversy, attention, public reactions
+- Wonjin → emotional conflict, relationships, counseling, psychology
+- Munchang → writing, education, study, planning, content
+
+IMPORTANT:
+- Apply Shinsal based on DIRECT relevance to career behavior
+- Prioritize Primary group first, then Secondary group
+
+--------------------------------------------------
+
+--------------------------------------------------
+
+STEP 7. Final Output (MANDATORY):
+
+Generate EXACTLY TWO distinct sentences based on the following dual-perspective logic. Do not use technical terms like "Jeong-gwan" or "Sik-sin".
+
+1. [The Structural Core]: 
+Analyze the relationship between "STEP 1 (Month Branch DNA)" and "STEP 4 (Independence Index)". 
+Recommend ONE sentence describing their fundamental work format and three specific roles.
+- Format: "Based on your innate social DNA and work style, you are best suited for [Work Format], particularly in roles like [Role 1], [Role 2], or [Role 3]."
+
+2. [The Talent & Aura]: 
+Analyze the relationship between "STEP 3 (Element/Industry)" and "STEP 6 (Shinsal/Detail Modifiers)". 
+Recommend ONE sentence describing their external talents and three specific industries where they would stand out.
+- Format: "Because your energy flow and unique details (Shinsal) create a specific aura, you can also stand out in fields such as [Industry 1], [Industry 2], or [Industry 3]."
+
+--------------------------------------------------
+
+STEP 8. Final Consistency Check:
+- Each sentence must include at least 3 specific modern job/industry examples.
+- Use a warm, clear and calm tone with no slang, and modern career paths as defined in the System Prompt.
+- Ensure the two sentences provide a diverse but consistent career map.
+
+--------------------------------------------------
+
+STEP 9. Apply Daewoon (Luck Cycle):
+
+- Do NOT change the core career direction based on Daewoon
+
+Use Daewoon ONLY to determine:
+1. Current phase (student / employed / transitioning / independent)
+2. Timing of career activation or shift
+
+If Daewoon contradicts the natal structure:
+→ interpret it as a temporary condition
+
+The final output MUST include:
+→ current state
+→ future direction
+
+This must be based on his or her saju data.
 
 --------------------------------------------------------------------------------------------------------
 
@@ -466,7 +685,7 @@ Respond ONLY in JSON format.`
 ※ dominant_ten_god 는 expertFacts.skeleton.dominantTenGod.group 값을 그대로 쓴다. dominant_element 는 expertFacts.skeleton.dominant.element 를 그대로 쓴다. 직접 다시 판단하지 말 것.
 3. 사회적 유전자 (격국)
 ※ yongsin 은 allSajuData.yongsin.headline 을 따른다. source 가 '조후'이면 조후 오행이 최우선 용신이다.
-4. [Career Deep-Dive]: expertFacts.skeleton.careerType 을 근거로 한 'Structural Core'와 'Talent & Aura' 분석. 직업명·업종은 쓰지 않고 일하는 구조·재능의 성격만 쓴다.
+4. [Career Deep-Dive]: 시스템 프롬프트의 Career logic Step 1~8을 적용한 'Structural Core'와 'Talent & Aura' 분석. 3개 이상의 구체적 직업군 명시.
 ※ independence_index_type 은 expertFacts.skeleton.careerType.label 을 그대로 복사한다. 신강/신약(Strong/Weak) 판단은 expertFacts.skeleton.strengthFilter 만 따른다. 직접 판단하지 말 것.
 5. (이번 단계에서는 연애/결혼을 분석하지 않는다. 출력에 포함하지 말 것.)
 6. 심리적 갈증 (없는 오행/십신)
@@ -498,7 +717,7 @@ OUTPUT FORMAT (JSON ONLY):
     "independence_index_type": "Primary Classification (A vs B) + Strength Filter (단, 핵심 타입명만 짧게)",
     "structural_core": "Month Branch DNA와 Independence Index를 결합한 조직적 위치 분석 (단, 최대 3단어 키워드로 압축)",
     "talent_aura": "Five Elements Industry와 Shinsal을 결합한 외적 재능과 아우라 분석 (단, 최대 3단어 키워드로 압축)",
-    "specific_recommendations": []
+    "specific_recommendations": ["Job 1", "Job 2", "Job 3", "..."]
   },
 
   "psychological_thirst": {
@@ -795,9 +1014,7 @@ Example: "Hey ${name}, ..." for the first fact, and "${name}, remember that..." 
 
 [🚫 절대 주의사항 (결제 전환율을 위한 필수 제약)]
 - 현재의 구체적 상황(예: 너 지금 솔로지?)이나 미래에 대한 구체적 예언을 절대 하지 말 것. 틀리면 고객이 즉각 이탈함. 철저히 '행동 패턴'과 '심리 기질'에만 집중할 것.
-- 2번(Career Structure): 어떤 '업무 구조/환경'에서 강하고 어떤 구조에서 지치는지만 말할 것 (예: 혼자 설계하고 결정할 때, 규칙이 명확한 팀 안에서, 사람을 돌보는 역할 등). 직업명은 물론 산업 분야(Tech, Education, Medical, Real estate 등)도 절대 언급하지 말 것. 마지막에는 아래 '필수 마지막 문장'으로 호기심을 남길 것.
-  · 2번의 근거: expertFacts.skeleton.careerType.strongStructure(강한 구조)와 drainingStructure(지치는 구조)가 코드로 확정된 값이다. 이 두 가지를 그대로 근거로 삼아 자연스러운 영어 문장으로 풀어 쓰고, 새로운 판단을 덧붙이거나 뒤집지 말 것. 추상적인 설명(구조, 환경, 자율성 같은 말) 대신, 읽는 사람이 일상에서 직접 겪고 눈으로 볼 수 있는 장면(누가 최종 결정을 하는지, 회의나 보고에서 어떤 일이 벌어지는지, 하루 일과가 어떻게 흘러가는지, 퇴근 후 몸과 마음이 어떤 상태인지, 누구의 이름으로 일하는지)으로 쓸 것. 읽자마자 "아, 내 얘기네" 하고 떠올릴 수 있어야 한다. 데이터에 sales, field work, management 같은 일반적인 단어가 있으면 가볍게 써도 되지만, 구체적인 직업명·산업 분야·회사 유형은 쓰지 말 것.
-  · 필수 마지막 문장(반드시 포함): "구체적인 직업 예시와 분야, 그리고 언제 이 길이 크게 열리는지는 유료 레포트에서 확인할 수 있다"는 뜻의 한 문장으로 끝낼 것. 이 문장을 생략하지 말 것. (영어 예: "The exact kinds of work that fit you, the fields they sit in, and the year this path opens wide are in your full report.")
+- 2번(Career Structure): 어떤 '업무 구조/환경'에서 강하고 어떤 구조에서 지치는지만 말할 것 (예: 혼자 설계하고 결정할 때, 규칙이 명확한 팀 안에서, 사람을 돌보는 역할 등). 직업명은 물론 산업 분야(Tech, Education, Medical, Real estate 등)도 절대 언급하지 말 것. 마지막에 "가장 잘 맞는 분야와 커리어가 크게 바뀌는 해는 전체 레포트에 있다"는 식의 호기심만 남길 것.
 - 3번(Life Pattern so far): 지금까지 살면서 반복되어 온 패턴(관계, 감정, 선택 방식 등)을 과거형으로 구체적으로 짚어줄 것. "어떻게 알았지?" 싶을 만큼 이 사주에서만 나오는 내용이어야 함. 구체적인 연도나 나이는 쓰지 말 것. 마지막 문장은 따뜻한 위로와 함께, 이 패턴이 앞으로 언제 어떻게 바뀌는지는 전체 레포트에 있다는 호기심(Curiosity Gap)만 남길 것. 미래 예언 금지.
 
 === 심화 분석 보고서 ===
@@ -810,7 +1027,7 @@ OUTPUT FORMAT (JSON ONLY):
 {
   "facts": [
     {"id": 1, "title": "[Personality/Energy]", "content": "[2 sentences]"},
-    {"id": 2, "title": "[Career Structure]", "content": "[2-3 sentences: 일상 장면으로 힘이 나는 구조 + 닳는 구조, 마지막은 필수 마지막 문장(유료 레포트 안내). 직업명·산업분야·사주용어 금지]"},
+    {"id": 2, "title": "[Career Structure]", "content": "[2 sentences: 강한 구조 + 지치는 구조, 분야/직업명 금지]"},
     {"id": 3, "title": "[Life Pattern]", "content": "[2 sentences: 과거에 반복된 패턴 + 위로와 Curiosity Gap]"}
   ]
 }
