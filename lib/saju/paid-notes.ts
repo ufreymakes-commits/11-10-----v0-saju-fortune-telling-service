@@ -116,15 +116,30 @@ export function buildLovePeakSentence(lp: any): string | null {
 }
 
 export function buildRequiredSentences(finalFacts: any, reportYear: number) {
+  return buildRequiredSentenceList(finalFacts, reportYear).join('\n')
+}
+
+/** 무료 페이지가 예고한 문장 4개를 [주제, 연애 피크, 커리어, 재물] 순서의 배열로 돌려준다. (새 섹션 파이프라인은 섹션별로 나눠 쓴다) */
+export function buildRequiredSentenceList(finalFacts: any, reportYear: number): string[] {
   const love = buildLovePeakSentence(finalFacts?.lovePeak)
   return [
     `- "The main theme of your ${focusYearFor()} is ___." (name ONE opportunity and ONE thing to watch, grounded in ${focusYearFor()}'s year pillar ten gods and the luck cycle active in ${focusYearFor()}; this is the year the free page shows)`,
     love ? `- "${love}" (keep the years exactly; write the [bracketed] parts yourself; use the wording "the chance of a meaningful connection is highest", never "you will meet your spouse")` : `- A love-timing sentence using the most positive year in romanceFacts.yearLuck and ONE reason.`,
     finalFacts?.careerShiftYear?.year
-      ? `- "The career field where you shine and build wealth is ___. Your career makes its biggest shift around ${finalFacts.careerShiftYear.year}, when ___." (name one field from your career map; keep the year exactly; explain why in work terms: ${finalFacts.careerShiftYear.basis === 'career-year' ? (finalFacts.careerShiftYear.polarity === 'favorable' ? 'that year brings supportive Officer (job, title) or Wealth (money, results) energy, an opening' : 'that year brings heavy Officer (job, title) or Wealth (money, results) energy, pressure that pushes a change; frame it as a turning point to prepare for, never as a disaster') : 'that is when the current 10-year luck cycle hands over to the next'})`
+      ? `- "The career field where you shine and build wealth is ___. Your career makes its biggest shift around ${finalFacts.careerShiftYear.year}, when ___." (name one field from your career map; keep the year exactly; explain why in work terms: ${finalFacts.careerShiftYear.basis === 'career-opening' ? 'that is when the path opens wide: supportive work energy lines up in this stretch of years' + (finalFacts.careerShiftYear.openingYears?.length > 1 ? ` (the opening stretch is ${finalFacts.careerShiftYear.openingYears.join(', ')}; name the first year, and you may say the path stays open through the later ones)` : '') : finalFacts.careerShiftYear.basis === 'career-year' ? (finalFacts.careerShiftYear.polarity === 'favorable' ? 'that year brings supportive Officer (job, title) or Wealth (money, results) energy, an opening' : 'that year brings heavy Officer (job, title) or Wealth (money, results) energy, pressure that pushes a change; frame it as a turning point to prepare for, never as a disaster') : 'that is when the current 10-year luck cycle hands over to the next'})`
       : `- "The career field where you shine and build wealth is ___." (name one field from your career map)`,
     `- A sentence about the strongest money stretch, in your own natural words: it must name finalFacts.wealthWindow (years) with its score label, and how wealth enters according to FINAL FACTS. For example "Your strongest money stretch is <window>, and it works best through <how wealth enters>." Do not reuse a stock template; if the next cycle is Low, call it a time of consolidating, not expanding.`,
-  ].join('\n')
+    // 5번째: 10년 대운이 "올해 다음 해(= 무료 페이지·2027 스냅샷이 말하는 해)"에 바뀔 때만. 리포트는 현재 대운, 스냅샷은 다음 대운을 현재로 말하므로 둘이 어긋나지 않게 한다.
+    buildCycleHandoverSentence(finalFacts?.luckCycles, reportYear),
+  ].filter((x): x is string => typeof x === 'string' && x.length > 0)
+}
+
+/** 대운이 focusYearFor() 이하의 해에 바뀌면, 바뀌는 해를 리포트가 분명히 말하게 하는 필수 문장. 해당이 없으면 null. */
+export function buildCycleHandoverSentence(luckCycles: any, reportYear: number): string | null {
+  const change = Number(luckCycles?.changesInYear)
+  const cur = luckCycles?.current, next = luckCycles?.next
+  if (!Number.isFinite(change) || change <= reportYear || change > focusYearFor() || !cur?.yearsActive || !next?.yearsActive) return null
+  return `- CYCLE HAND-OVER (the free page and the Year Snapshot speak about ${change}, so this report must say the change plainly): one card says, in plain life words and with no Saju names, that the current 10-year stretch (${cur.yearsActive}) ends with ${change - 1} and the next 10-year stretch (${next.yearsActive}) begins in ${change}, and what kind of change that brings, from luckCycles.current and luckCycles.next. Copy these years exactly and never write a different year for the hand-over.`
 }
 
 // ---------------------------------------------------------------------------------------------

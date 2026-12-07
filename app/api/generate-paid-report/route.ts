@@ -10,7 +10,7 @@ import { TAILS } from '@/lib/saju/tails'
 import { stripGumihoSignature } from '@/lib/letter-signature'
 import { buildGuardBlock, checkGuards, findGuardHits, type GuardHit } from '@/lib/saju/ten-god-guards'
 import { buildGumihoInputs, stripCjkDeep } from '@/lib/saju/gumiho-context'
-import { PAID_MODEL, THINK, googleThinking, withThinkingFallback } from '@/lib/ai/models'
+import { PAID_MODEL, THINK, googleThinking, withThinkingFallback, sectionsModel, thinkingOptionsFor, thinkingConfigsFor } from '@/lib/ai/models'
 import {
   NOTES_SYSTEM_PROMPT,
   buildNotesUserPrompt,
@@ -18,7 +18,12 @@ import {
   checkNotes,
   buildCardUserPrompt,
   withRequiredSentences,
+  buildRequiredSentenceList,
 } from '@/lib/saju/paid-notes'
+import { runSectionsPipeline, SECTION_CARD_MAX, buildMonthFacts, findMonthProblems, monthGuidance, type MonthFacts, type SectionInputs } from '@/lib/saju/paid-sections'
+import { buildCareerFacts } from '@/lib/saju/career'
+import { buildNatalProfile } from '@/lib/saju/natal-profile'
+import { buildFamilyChildhood } from '@/lib/saju/family-childhood'
 import { focusYearFor } from '@/lib/report-year'
 import { buildLookBacks } from '@/lib/saju/life-events'
 
@@ -26,7 +31,9 @@ import { buildLookBacks } from '@/lib/saju/life-events'
 export const maxDuration = 300
 
 // v26a: 2단계 생성(읽기 노트 -> 카드). PAID_PIPELINE=single 이면 예전 한 번 호출 방식으로 되돌린다.
-const PIPELINE: 'single' | 'two_stage' = process.env.PAID_PIPELINE === 'single' ? 'single' : 'two_stage'
+// PAID_PIPELINE=sections 이면 새 방식(뼈대 1회 + 섹션 작성 3회 병렬 + 코드 조립). 값이 없으면 기존 two_stage.
+const PIPELINE: 'single' | 'two_stage' | 'sections' =
+  process.env.PAID_PIPELINE === 'single' ? 'single' : process.env.PAID_PIPELINE === 'sections' ? 'sections' : 'two_stage'
 const STAGE_MODEL = PAID_MODEL
 const NOTES_TIMEOUT_MS = 90_000
 // 한 용어(작은따옴표로 묶인 간지/패턴 이름)가 카드/편지/허락 문장 전체에서 나올 수 있는 최대 횟수
@@ -259,9 +266,9 @@ const REGULAR_CARD_MAX = 260
 const SPECIAL_CARD_MAX = 300
 const REPAIR_MAX_CARDS = 12
 
-type ProblemKind = 'long' | 'repeated' | 'truth-bomb' | 'duplicate' | 'guard' | 'promise' | 'relation'
+type ProblemKind = 'long' | 'repeated' | 'truth-bomb' | 'duplicate' | 'guard' | 'promise' | 'relation' | 'year' | 'month' | 'placeholder' | 'grade'
 // 수리 대상이 상한을 넘으면 앞쪽 종류부터 고친다.
-const PROBLEM_PRIORITY: ProblemKind[] = ['relation', 'guard', 'promise', 'truth-bomb', 'long', 'repeated', 'duplicate']
+const PROBLEM_PRIORITY: ProblemKind[] = ['placeholder', 'grade', 'year', 'month', 'relation', 'guard', 'promise', 'truth-bomb', 'long', 'repeated', 'duplicate']
 const problemRank = (card: { problems: Array<{ kind: ProblemKind }> }) =>
   Math.min(...card.problems.map((p) => PROBLEM_PRIORITY.indexOf(p.kind)))
 interface ProblemCard {
@@ -351,7 +358,15 @@ function jaccard(a: Set<string>, b: Set<string>): number {
 function findProblemCards(
   sections: any[],
   lovePeakYears: Array<number | string>,
-  extra: { outsideTexts?: string[]; allowedRelations?: Set<string> | null } = {},
+  extra: {
+    outsideTexts?: string[]
+    allowedRelations?: Set<string> | null
+    // 새 섹션 파이프라인: Truth Bomb 카드가 없고, 카드가 더 길고, 연도는 그 섹션 데이터에 있는 것만 허용한다.
+    sectionsMode?: boolean
+    yearRules?: Record<string, { allowed: Set<number>; noYears: boolean }>
+    // 새 섹션 파이프라인: 카드가 말한 달이 monthlyWindows 근거와 맞는지 본다
+    monthFacts?: MonthFacts | null
+  } = {},
 ): ProblemCard[] {
   const flagged = new Map<number, ProblemCard>()
   const termCardCount = new Map<string, number>()
@@ -373,7 +388,7 @@ function findProblemCards(
     cards.forEach((card, cardIdx) => {
       const text = String(card?.content ?? '')
       const currentIndex = index++
-      const isTruthBomb = TRUTH_BOMB_SECTIONS.has(number) && cardIdx === TRUTH_BOMB_CARD_INDEX
+      const isTruthBomb = !extra.sectionsMode && TRUTH_BOMB_SECTIONS.has(number) && cardIdx === TRUTH_BOMB_CARD_INDEX
       const addProblem = (kind: ProblemKind, detail: string) => {
         let entry = flagged.get(currentIndex)
         if (!entry) {
@@ -387,8 +402,33 @@ function findProblemCards(
       const isPlaceCard = number === '08' && /\b(places?|regions?|cities|city|coast|coastline|elsewhere|country)\b/i.test(text)
       const isLovePeakCard =
         number === '06' && (/\bpets?\b/i.test(text) || lovePeakYears.some((y) => text.includes(String(y))))
-      const limit = isPlaceCard || isLovePeakCard ? SPECIAL_CARD_MAX : REGULAR_CARD_MAX
+      const limit = extra.sectionsMode ? SECTION_CARD_MAX : isPlaceCard || isLovePeakCard ? SPECIAL_CARD_MAX : REGULAR_CARD_MAX
       if (text.length > limit) addProblem('long', `${text.length} characters`)
+
+      // a-2) 연도: 새 파이프라인은 섹션 데이터에 없는 연도와 섹션 02의 모든 연도를 문제 카드로 본다
+      const rule = extra.sectionsMode ? extra.yearRules?.[number] : undefined
+      if (rule) {
+        const badYears = [...new Set([...text.matchAll(/\b(?:19|20)\d{2}\b/g)].map((m) => Number(m[0])))].filter((y) => rule.noYears || !rule.allowed.has(y))
+        if (badYears.length > 0) addProblem('year', badYears.join(', '))
+      }
+
+      // a-2b) 남은 자리표시자: 카드 안의 [대괄호 표시]는 미완성 문장이다 (예: "[5b-placeholder]")
+      if (extra.sectionsMode) {
+        const leftover = text.match(/\[[^\]]{1,60}\]/)
+        if (leftover) addProblem('placeholder', leftover[0])
+      }
+
+      // a-2c) 등급 표현: 대운/연도를 "Low/High/rated/scored"처럼 등급으로 말하면 낙담시키므로 삶의 말("다지는 시기")로 바꾼다
+      if (extra.sectionsMode) {
+        const grade = text.match(/\b(?:rated|scored|graded|rating of)\s+(?:low|medium|high)\b|\b(?:low|medium|high)[- ](?:rated|scored|graded)\b|\b(?:low|medium|high)\s+(?:cycle|stretch|decade|grade|score|rating)\b|["“'‘]Low["”'’]/i)
+        if (grade) addProblem('grade', grade[0])
+      }
+
+      // a-3) 월: 말한 달이 데이터와 어긋나면(마찰 달을 좋은 달로, 재물 기회가 없는 달을 재물 달로, 달 범위, 틀린 연도) 문제 카드
+      if (extra.sectionsMode && extra.monthFacts) {
+        const monthIssues = findMonthProblems(text, extra.monthFacts)
+        if (monthIssues.length > 0) addProblem('month', monthIssues.join('; '))
+      }
 
       // b) 반복 용어: 앞의 4장은 두고 5번째 카드부터 문제 카드
       const terms = [...new Set(quotedTerms(text).map((t) => t.toLowerCase()))]
@@ -450,23 +490,33 @@ async function repairProblemCards(
   closingLetter: { text: string; tooLong: boolean; promise: string | null } | null,
   finalFacts: any,
   longPermissions: Array<{ text: string; i: number }> = [],
+  options: { limit?: number; sectionsMode?: boolean; monthGuidance?: string } = {},
 ): Promise<Map<string, string>> {
+  const limit = options.limit ?? 220
   const describe = (c: ProblemCard) =>
     c.problems
       .map((p) => {
         if (p.kind === 'long')
-          return 'Too long. Rewrite it shorter than 220 characters, keeping the same facts and years.'
+          return `Too long. Rewrite it shorter than ${limit} characters, keeping the same facts and years.`
         if (p.kind === 'repeated')
-          return `The term '${p.detail}' is already used in ${TERM_BUDGET} other cards. Rewrite it shorter than 220 characters and talk about a DIFFERENT chart item from FINAL FACTS (not '${p.detail}'), keeping the same years if it has any.`
+          return `The term '${p.detail}' is already used in ${TERM_BUDGET} other cards. Rewrite it shorter than ${limit} characters and talk about a DIFFERENT chart item from FINAL FACTS (not '${p.detail}'), keeping the same years if it has any.`
         if (p.kind === 'guard')
-          return `Wrong reading: ${p.detail}. Rewrite it so the star or pattern keeps its true meaning (see the guardrails in FINAL FACTS context: Rob Wealth Fighting Wealth means competition over resources and money that tends to leak, so advise protecting money; Direct Seal means learning, credentials and support, not pioneering). Keep the same facts and years and stay shorter than 220 characters.`
+          return `Wrong reading: ${p.detail}. Rewrite it so the star or pattern keeps its true meaning (see the guardrails in FINAL FACTS context: Rob Wealth Fighting Wealth means competition over resources and money that tends to leak, so advise protecting money; Direct Seal means learning, credentials and support, not pioneering). Keep the same facts and years and stay shorter than ${limit} characters.`
         if (p.kind === 'relation')
-          return `It names a relation that does not exist in FINAL FACTS (${p.detail}). Rewrite it using ONLY relations listed in FINAL FACTS (natal relations, year or cycle relations, monthlyWindows), or drop the relation and describe the same feeling with a different real chart item. Keep the same years and stay shorter than 220 characters.`
+          return `It names a relation that does not exist in FINAL FACTS (${p.detail}). Rewrite it using ONLY relations listed in FINAL FACTS (natal relations, year or cycle relations, monthlyWindows), or drop the relation and describe the same feeling with a different real chart item. Keep the same years and stay shorter than ${limit} characters.`
         if (p.kind === 'promise')
-          return `It makes a promise ("${p.detail}"). Rewrite it as a tendency ("tends to", "may", "the chart leans toward"), with no guarantee and no certainty, keeping the same facts and years and staying shorter than 220 characters.`
+          return `It makes a promise ("${p.detail}"). Rewrite it as a tendency ("tends to", "may", "the chart leans toward"), with no guarantee and no certainty, keeping the same facts and years and staying shorter than ${limit} characters.`
         if (p.kind === 'truth-bomb')
-          return `Another Truth Bomb card already uses the same main chart item ('${p.detail}'). Pick a DIFFERENT chart item from FINAL FACTS, keep the "Truth Bomb: " prefix, and stay shorter than 220 characters.`
-        return 'Another card in the same section already says the same thing. Say something NEW for this section from FINAL FACTS, shorter than 220 characters.'
+          return `Another Truth Bomb card already uses the same main chart item ('${p.detail}'). Pick a DIFFERENT chart item from FINAL FACTS, keep the "Truth Bomb: " prefix, and stay shorter than ${limit} characters.`
+        if (p.kind === 'placeholder')
+          return `It contains an unfinished marker ${p.detail}. Remove the marker. If a sentence is left incomplete, finish it naturally in the same voice with a concrete, chart-grounded line, no brackets, keeping the same facts and staying shorter than ${limit} characters.`
+        if (p.kind === 'grade')
+          return `It uses a grade word ("${p.detail}"). Rewrite it with no grade or rating word at all (never "Low", "Medium", "High", "rated", "scored"); describe a weaker stretch in plain life words such as "a time of consolidating" or "a time to build your base", keeping the same facts and years and staying shorter than ${limit} characters.`
+        if (p.kind === 'month')
+          return `It names a month that does not match the data (${p.detail}). Rewrite it so it names NO month at all (use plain words such as "in the coming months" or "later next year"), unless a month from this list fits what the card says: ${options.monthGuidance ?? 'none'}. Never write a range of months. Keep everything else and stay shorter than ${limit} characters.`
+        if (p.kind === 'year')
+          return `It uses a year that is not in the data for this section (${p.detail}). Rewrite it so it has NO year at all (describe the timing in plain words such as "a few years from now"), keeping everything else, in about the same length.`
+        return `Another card in the same section already says the same thing. Say something NEW for this section from FINAL FACTS, shorter than ${limit} characters.`
       })
       .join(' ')
 
@@ -499,19 +549,22 @@ async function repairProblemCards(
     })
   }
 
+  const repairModel = options.sectionsMode ? sectionsModel() : PAID_MODEL
   const result = await withThinkingFallback(
-    THINK.paidLow,
+    thinkingConfigsFor(repairModel, THINK.paidLow),
     (thinkingConfig) =>
       generateText({
-        model: PAID_MODEL,
-        system: REPAIR_SYSTEM_PROMPT,
+        model: repairModel,
+        system: options.sectionsMode
+          ? `${REPAIR_SYSTEM_PROMPT}\n- This report writes in plain everyday language: do NOT add Saju terms, stem-branch names or quoted chart names. Keep the concrete everyday scene and the sharp, specific voice of the original card.`
+          : REPAIR_SYSTEM_PROMPT,
         prompt: `=== FINAL FACTS ===\n${JSON.stringify(finalFacts, null, 2)}\n${buildGuardBlock(finalFacts)}\n\n=== CARDS TO REWRITE (JSON) ===\n${JSON.stringify(items, null, 2)}\n\nRewrite ONLY these cards and return the JSON array [{"index", "text"}].`,
         maxOutputTokens: 6000,
         temperature: 0.3,
-        providerOptions: googleThinking(thinkingConfig),
+        providerOptions: thinkingOptionsFor(repairModel, thinkingConfig),
         abortSignal: AbortSignal.timeout(60000),
       }),
-    PAID_MODEL,
+    repairModel,
   )
 
   const rewrites = new Map<string, string>()
@@ -949,6 +1002,61 @@ async function runNotesStage(a: {
   }
 }
 
+// 새 섹션 파이프라인용 입력. runNotesStage 의 앞부분(입력 만들기)과 같고 노트 생성은 하지 않는다.
+function prepareSectionInputs(a: {
+  displayName: string
+  gender: 'male' | 'female'
+  birthDate: string
+  birthCountry: string
+  reportYear: number
+  birthYear?: number
+  sajuData: any
+  sajuForPrompt: any
+  finalFacts: any
+  romanceFacts: any
+  freeFacts: unknown
+  freeInterpretation: string
+}): SectionInputs {
+  const inputs = buildGumihoInputs({
+    sajuForPrompt: a.sajuForPrompt,
+    finalFacts: a.finalFacts,
+    romanceFacts: a.romanceFacts,
+    saju: a.sajuData,
+    gender: a.gender,
+    nowYear: a.reportYear,
+    birthYear: a.birthYear,
+  })
+  const decadeSummary = stripCjkDeep(buildDecadeSummary(a.sajuData?.decadeFortune, a.finalFacts?.luckCycles, a.reportYear, a.birthYear))
+  let lookBacks: ReturnType<typeof buildLookBacks> = null
+  try {
+    lookBacks = buildLookBacks(a.sajuData, a.gender, a.birthYear, a.reportYear)
+  } catch (e) {
+    console.error('[v0] lookBacks failed (continuing without):', e)
+  }
+  return {
+    displayName: a.displayName,
+    gender: a.gender,
+    birthDate: a.birthDate,
+    birthCountry: a.birthCountry,
+    birthYear: a.birthYear,
+    reportYear: a.reportYear,
+    todayISO: new Date().toISOString().slice(0, 10),
+    englishChart: inputs.sajuForPrompt,
+    finalFacts: inputs.finalFacts,
+    romanceFacts: inputs.romanceFacts,
+    decadeSummary,
+    monthlyWindows: inputs.monthlyWindows,
+    freeFacts: stripCjkDeep(a.freeFacts),
+    freeInterpretation: stripCjkDeep(a.freeInterpretation),
+    lookBacks,
+    natalProfile: (() => { try { return buildNatalProfile(a.sajuData) } catch (e) { console.error('[v0] natalProfile failed (continuing without):', e); return undefined } })(),
+    familyChildhood: (() => { try { return buildFamilyChildhood(a.sajuData) } catch (e) { console.error('[v0] familyChildhood failed (continuing without):', e); return null } })(),
+    careerLean: inputs.careerLean,
+    guardBlock: buildGuardBlock(inputs.finalFacts),
+    requiredSentences: buildRequiredSentenceList(inputs.finalFacts, a.reportYear),
+  }
+}
+
 // 같은 서버 인스턴스 안에서의 중복 생성 방지용 (submissionId → 시작 시각). 인스턴스가 다르면 막지 못하는 약한 안전장치.
 const IN_FLIGHT_WINDOW_MS = 6 * 60 * 1000
 const inFlightGenerations = new Map<string, number>()
@@ -1084,6 +1192,15 @@ export async function POST(request: Request) {
       console.error('[v0] buildPaidContext failed (falling back to raw saju_data):', e)
     }
 
+    // 새 섹션 파이프라인은 CAREER_V31 환경 변수와 상관없이 커리어 계산기(v3.1) 결과를 쓴다.
+    if (PIPELINE === 'sections' && finalFacts && !finalFacts.career) {
+      try {
+        finalFacts.career = buildCareerFacts(submission.saju_data)
+      } catch (e) {
+        console.error('[v0] buildCareerFacts failed (sections pipeline continues without):', e)
+      }
+    }
+
     // 커리어 전환 해: 관성(직장·직위) 또는 재성(돈·성과)이 유리하게 들어오는 가장 가까운 해 (decadeFortune.careerYears).
     // 없으면 대운 교체 해(changesInYear)로 대신한다. 무료 페이지 💼 문장의 "20xx"를 채우는 값.
     if (finalFacts) {
@@ -1095,7 +1212,11 @@ export async function POST(request: Request) {
           .sort((a: any, b: any) => a.year - b.year)
         // 8년 안의 유리한 해가 있으면 그 해, 없으면 가장 가까운 커리어 해(부담이 오는 해도 변화의 해다)
         const pick = upcoming.find((y: any) => y.polarity === 'favorable' && y.year <= reportYear + 8) ?? upcoming[0]
-        if (pick) finalFacts.careerShiftYear = { year: pick.year, age: pick.age, basis: 'career-year', polarity: pick.polarity, reason: pick.reason }
+        // v3.1 엔진이 있으면 "열리는 구간(openingYears)"의 첫 해를 쓴다. 단일 최고의 해는 말하지 않는다.
+        const opening: number[] = (finalFacts.career?.timing?.openingYears ?? []).filter((y: unknown) => typeof y === 'number' && (y as number) >= reportYear).sort((a: number, b: number) => a - b)
+        if (opening.length > 0) {
+          finalFacts.careerShiftYear = { year: opening[0], age: birthYear ? opening[0] - birthYear : undefined, basis: 'career-opening', polarity: 'favorable', openingYears: opening }
+        } else if (pick) finalFacts.careerShiftYear = { year: pick.year, age: pick.age, basis: 'career-year', polarity: pick.polarity, reason: pick.reason }
         else if (finalFacts.luckCycles?.changesInYear) finalFacts.careerShiftYear = { year: finalFacts.luckCycles.changesInYear, basis: 'luck-cycle-change' }
       } catch (e) {
         console.error('[v0] careerShiftYear failed (continuing without):', e)
@@ -1392,7 +1513,9 @@ ${structureBlock}`
     // 5-1. v26a: 1단계 읽기 노트를 먼저 만든다. 실패하면 예전 한 번 호출 방식으로 그대로 이어간다.
     const legacyPrompts = { system: LEGACY_PAID_REPORT_SYSTEM_PROMPT, user: userPrompt }
     let cardPrompts = legacyPrompts
-    let pipelineUsed: 'single' | 'two_stage' = 'single'
+    let pipelineUsed: 'single' | 'two_stage' | 'sections' = 'single'
+    let sectionInputs: SectionInputs | null = null
+    let sectionYearRules: Record<string, { allowed: Set<number>; noYears: boolean }> | undefined
     let pipelineFallback = ''
     let paidNotes: string | null = null
     let notesMonthlyWindows: unknown = null
@@ -1403,6 +1526,27 @@ ${structureBlock}`
       pipelineFallback = 'PAID_PIPELINE=single'
     } else if (!finalFacts) {
       pipelineFallback = 'no finalFacts'
+    } else if (PIPELINE === 'sections') {
+      try {
+        sectionInputs = prepareSectionInputs({
+          displayName,
+          gender: reportGender,
+          birthDate: String(submission.birth_date),
+          birthCountry: String(submission.birth_country ?? ''),
+          reportYear,
+          birthYear,
+          sajuData: submission.saju_data,
+          sajuForPrompt,
+          finalFacts,
+          romanceFacts,
+          freeFacts,
+          freeInterpretation: contextInterpretation,
+        })
+        notesMonthlyWindows = sectionInputs.monthlyWindows
+        pipelineUsed = 'sections'
+      } catch (e) {
+        pipelineFallback = `sections inputs failed: ${e instanceof Error ? e.message : String(e)}`
+      }
     } else {
       const notesStart = Date.now()
       const stage = await runNotesStage({
@@ -1481,7 +1625,7 @@ ${structureBlock}`
         pipelineFallback = stage.reason
       }
     }
-    console.log(`[v0] pipeline: ${pipelineUsed}${pipelineFallback ? ` (fallback: ${pipelineFallback})` : ''}`)
+    console.log(`[v0] pipeline: ${pipelineUsed}${pipelineFallback ? ` (fallback: ${pipelineFallback})` : ''} | env PAID_PIPELINE=${JSON.stringify(process.env.PAID_PIPELINE ?? null)} -> ${PIPELINE} | sectionsModel=${sectionsModel()} | code=sections-v2`)
 
     // 6. Gemini API 호출 with retry logic (최대 3번 시도)
     console.log('[v0] Calling Gemini API...')
@@ -1501,8 +1645,15 @@ ${structureBlock}`
         logTiming('gemini:attempt-start', { attempt })
         // 90 main-fact cards + up to 9 decade cards (8 text fields each incl. seasonTitle/seasonEmoji)
         // routinely exceeds 16k output tokens and gets silently truncated mid-JSON. Raised with headroom.
-        const result =
-          pipelineUsed === 'two_stage'
+        const result: any =
+          pipelineUsed === 'sections' && sectionInputs
+            ? await runSectionsPipeline(sectionInputs).then((run) => {
+                sectionYearRules = run.yearRules
+                Object.assign(cardTimings, run.timings)
+                console.log('[v0] sections pipeline timings', run.timings, 'spine chars', run.spine.length, 'themes', run.themes)
+                return run
+              })
+            : pipelineUsed === 'two_stage'
             ? await generateCardsParallel(cardPrompts.system, cardPrompts.user, cardTimings)
             : await withThinkingFallback(
                 THINK.paidLow,
@@ -1534,7 +1685,8 @@ ${structureBlock}`
         // 신강/신약 모순 검사: 한 번만 재생성(시도 횟수에 포함). 재생성 후에도 남으면 그대로 저장한다.
         // Truth Bomb 카드가 generic인 경우도 같은 단일 재생성에 포함한다(MAX_RETRIES에 포함).
         const strengthBad = hasStrengthMismatch(result.text, finalFacts?.strength?.grade)
-        const genericBombs = findGenericTruthBombSections(result.text)
+        const sectionsNow = pipelineUsed === 'sections'
+        const genericBombs = sectionsNow ? [] : findGenericTruthBombSections(result.text)
         for (const n of genericBombs) console.warn(`[v0] check truth-bomb generic section ${n}`)
         // 검사 점수: 신강/신약 모순 3점, 연도 불일치 2점, 밋밋한 Truth Bomb 카드당 1점 (낮을수록 좋음)
         const yearBad = findCycleYearMismatches(result.text, finalFacts?.luckCycles?.all).length > 0
@@ -1547,7 +1699,8 @@ ${structureBlock}`
         const attemptScore = (strengthBad ? 3 : 0) + (yearBad ? 2 : 0) + genericBombs.length + (petMissing ? 1 : 0) + (peakMissing ? 1 : 0)
         // 2단계에서는 밋밋한 Truth Bomb 때문에 96장을 다시 만들지 않는다 (수리 패스가 해당 카드만 고친다). 전체 재생성은 하드 실패에만 쓴다.
         const genericTriggersRegen = pipelineUsed !== 'two_stage' && genericBombs.length > 0
-        if (strengthBad || genericTriggersRegen || petMissing || peakMissing) {
+        // 새 섹션 파이프라인에서는 문장 누락(펫 문장, 연애 피크 문장)은 로그만 남기고 전체 재생성하지 않는다.
+        if (strengthBad || genericTriggersRegen || (!sectionsNow && (petMissing || peakMissing))) {
           if (!strengthRegenerated && attempt < MAX_RETRIES) {
             strengthRegenerated = true
             strengthFallback = result.text
@@ -1577,7 +1730,7 @@ ${structureBlock}`
         console.error(`[v0] Gemini API attempt ${attempt} failed:`, error)
         logTiming('gemini:attempt-failed', { attempt })
         // 2단계 카드 호출이 실패하면 다음 시도부터는 예전 한 번 호출 방식으로 되돌린다.
-        if (pipelineUsed === 'two_stage') {
+        if (pipelineUsed === 'two_stage' || pipelineUsed === 'sections') {
           pipelineUsed = 'single'
           pipelineFallback = 'card stage failed'
           cardPrompts = legacyPrompts
@@ -1809,10 +1962,11 @@ ${structureBlock}`
         closingLetter = nameFix.text
       }
       letterNameRepairedByCode = nameFix.repaired
+      const monthFacts = pipelineUsed === 'sections' ? buildMonthFacts(notesMonthlyWindows) : null
       const flaggedCards = findProblemCards(
         paidFacts as any[],
         [finalFacts?.lovePeak?.peak?.year, finalFacts?.lovePeak?.upcomingPeak?.year].filter((y) => y !== undefined && y !== null),
-        { outsideTexts: [closingLetter, ...permissions], allowedRelations },
+        { outsideTexts: [closingLetter, ...permissions], allowedRelations, sectionsMode: pipelineUsed === 'sections', yearRules: sectionYearRules, monthFacts },
       ).slice(0, REPAIR_MAX_CARDS)
       const closingTooLong = closingLetter.length > CLOSING_LETTER_MAX
       const closingPromise = closingLetter.match(PROMISE_PATTERN)?.[0] ?? null
@@ -1822,7 +1976,7 @@ ${structureBlock}`
       if (flaggedCards.length > 0 || closingTooLong || closingPromise || longPermissions.length > 0) {
         const countKind = (kind: ProblemKind) => flaggedCards.filter((c) => c.problems.some((p) => p.kind === kind)).length
         console.log(
-          `[v0] repair pass: flagged ${flaggedCards.length} cards (long ${countKind('long')}, repeated ${countKind('repeated')}, truth-bomb ${countKind('truth-bomb')}, duplicate ${countKind('duplicate')}, guard ${countKind('guard')}, promise ${countKind('promise')})` +
+          `[v0] repair pass: flagged ${flaggedCards.length} cards (long ${countKind('long')}, repeated ${countKind('repeated')}, truth-bomb ${countKind('truth-bomb')}, duplicate ${countKind('duplicate')}, guard ${countKind('guard')}, promise ${countKind('promise')}, month ${countKind('month')})` +
             (closingTooLong || closingPromise ? ` + closing letter (${closingLetter.length} chars)` : ''),
         )
         const repairStart = Date.now()
@@ -1832,6 +1986,7 @@ ${structureBlock}`
             closingTooLong || closingPromise ? { text: closingLetter, tooLong: closingTooLong, promise: closingPromise } : null,
             finalFacts,
             longPermissions,
+            pipelineUsed === 'sections' ? { limit: 380, sectionsMode: true, monthGuidance: monthFacts ? monthGuidance(monthFacts) : undefined } : {},
           )
           const cleanRewrite = (raw: string) => {
             let text = CJK_TEST.test(raw) ? sanitizeCJKArtifacts(raw) : raw
