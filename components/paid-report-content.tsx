@@ -7,6 +7,10 @@ import { LinkIcon, CheckIcon, ChevronDownIcon, DownloadIcon, SparklesIcon } from
 import type { Submission, SajuData } from '@/lib/types'
 import type { OrbInfo } from '@/lib/saju/orb'
 import { TAILS } from '@/lib/saju/tails'
+
+// Section theme line colour: each tail's own colour, except the White and Black tails,
+// which are too close to the card background to read, so they use silver / grey.
+const THEME_TEXT_COLOR: Record<number, string> = { 8: '#cbd5e1', 9: '#9ca3af' }
 import { OrbCard, ORB_CARD_ID, ORB_IMAGES } from '@/components/orb-card'
 import { DayMasterTarotCard, DAY_MASTER_CARD_ID } from '@/components/day-master-tarot-card'
 import { ElementsTarotCard, ELEMENTS_CARD_ID } from '@/components/elements-tarot-card'
@@ -287,6 +291,14 @@ export function PaidReportContent({ submission, paidReport: initialPaidReport, h
               {/* Cards — shown when open */}
               {isOpen && (
                 <div className="p-4">
+                  {typeof section.theme === 'string' && section.theme.trim() && (
+                    <p
+                      className="mb-3 px-2 text-[13px] font-medium leading-snug text-left"
+                      style={{ color: THEME_TEXT_COLOR[Number(section.sectionNumber)] ?? tail?.hex }}
+                    >
+                      {section.theme.trim()}
+                    </p>
+                  )}
                   <div className="space-y-2">
                     {section.cards && section.cards.map((card: any, cardIdx: number) => {
                       const globalNum = sectionStartNums[sectionIndex] + cardIdx
