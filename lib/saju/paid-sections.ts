@@ -11,7 +11,7 @@ import { stripCjkDeep } from './gumiho-context'
 // ---------------------------------------------------------------------------------------------
 export const SECTION_QUESTIONS: Record<number, string> = {
   1: `나라는 사람, 내 사주를 한 장면으로 표현하면 무엇인가요? 내 캐릭터는 무엇이고, 내 캐릭터 주위의 내 주위환경이 이루어져있는 사주 그림은 마치 어떤 모습인가요? 이 모습으로 인해 내가 삶을 살아오면서 마주했을 당연하게 관심이 가고 누려왔던 것들, 그리고 자주 마음대로 안풀리고 답답해했을 것은 무엇인가요? 수 많은 사람들 중, 나만의 특징이 될만한 내 기질의 본바탕에 대해서 알려주세요.`,
-  2: `과거로 돌아가봅시다. 어렸을 적 내 시절, 나는 어떤 환경에 놓인 어떤 아이였을까요? 엄마, 아빠, 형제가 있다면 어떤 관계였을까요? 내게 넘치는 것과 모자란 것은 무엇이었을까요? 그걸 어떻게 채웠을까요? 구체적인 연도가 있다면, 학업이나 재능 등 표기할만한 내 어린 시절의 삶이 있을까요? 어린 시절 내가 힘들어했을 점도 있나요? 혹은 어딘가에 몰두하고 있었을까요?`,
+  2: `과거로 돌아가봅시다. 어렸을 적 내 시절, 나는 어떤 환경에 놓인 어떤 아이였을까요? 부모님과는 어떤 분위기의 집이었고, 형제자매가 있든 외동이든 또래와는 어떤 관계였을까요? 내게 넘치는 것과 모자란 것은 무엇이었을까요? 그걸 어떻게 채웠을까요? 구체적인 연도가 있다면, 학업이나 재능 등 표기할만한 내 어린 시절의 삶이 있을까요? 어린 시절 내가 힘들어했을 점도 있나요? 혹은 어딘가에 몰두하고 있었을까요?`,
   3: `내 지금에 대해서 얘기해보죠. 지금 내 나이, 전체 인생에서 나는 어떤 대운의 시기에 속해있나요? 이 대운의 시기가 내 인생에서 의미하는 것은 구체적으로 어떤 시기이죠? 내가 버텨온 힘과 내 매력은 뭘까요? 나라는 사람이 되고 싶은 성격과 실제 성격의 차이가 있을까요? 바뀌는 방법도 있을까요? 칭찬해주실 점도 있나요? 쓴소리 해주실 점도 있나요? 내 삶에 축복으로 누리고 있는 것이 있을까요? 아니면 내가 끊고 싶어도 잘 안끊어지는 마음의 습관이나 병도 있을까요?`,
   4: `나는 커리어에 대해서 요즘 고민이 많아요. 나에게 타고나게 맞는 일이 있다면 구체적으로 알려주세요. 과거에 커리어 적으로 나에게 인상깊었던 연도가 있으면 알려주시고요. 어떤 환경, 그리고 어떤 업종, 그리고 직업의 예시가 있을까요? 정확하다는 전제하에, 많으면 많을수록 좋아요. 나의 커리어적 성향과 부름 (콜링) 을 알기 위해서 최대한 구체적으로 안내해주세요. 그리고 그 배경이 되는 기질적 문맥도 있으면 알려주시고요. 내가 만약 10년 뒤 직업에서 성공해서 부자가 되어있다면, 아마 어떤 일을 어떻게 해서일지 구체적으로 안내해주세요. 트랜디한 요즘 직업 시장에 대입해서 알려주시면 더 좋을 것 같아요.`,
   5: `나는 정말 돈을 많이 모으고 싶어요. 나에게는 돈이 어떤 방식으로 들어오는지 알려주세요. 그리고 돈이 어떻게 새는지에 대해서도 알려주세요. 내가 돈을 많이 벌려면 어떤 방식으로 벌게될지 예측해주시고 추천해주세요. 주의해야 할점이 있다면 알려주시고, 추천해주실 점이 있다면 구체적인 연도와 함께 추천해주세요.`,
@@ -48,12 +48,13 @@ const SECTION_RULES: Record<number, string> = {
 - Card 1 uses a warm image (garden, sunlight, steady ground).
 - Cover, with the shape above: what you have naturally enjoyed or been drawn to, what keeps not going your way and frustrates you, the one trait that makes you different from most people, and where your natural strengths and your soft spots sit. End the section by pointing forward to the sections that follow, without naming them.`,
   2: `- NO YEARS AND NO AGES AT ALL in this section: never write a four-digit year, never write "at age 7" or "in your twenties" as a date. Speak in life stages instead ("as a small kid", "around the time you started school", "in your teens"). The chart data for this section deliberately has no years.
-- SECTION DATA familyChildhood is the evidence for this section (natalProfile.tenGodBalance supports it). Use it as hidden evidence, translated into everyday scenes, and never name any data term. parents.* = the atmosphere of the family seats; siblings.* = the peer-and-sharing theme; childhood.firstStage = the first stretch of childhood (material, care, discipline, expression, peers are SEPARATE axes: never say "rich family" from strong material, never say "unloved" from light care); childhood.laterStage = at most one short mention of the teens; childhood.startsLabel tells when the first stretch begins, say it only in life-stage words. Read interactions as moods ("a sense of ease", "friction", "a shift in atmosphere"), never as events. If a hae and a wonjin appear on the same pair in natalRelations, treat them as ONE quiet friction, not two.
+- SECTION DATA familyChildhood is the evidence for this section (natalProfile.tenGodBalance supports it). Use it as hidden evidence, translated into everyday scenes, and never name any data term. parents.* = the overall atmosphere of the home; siblings.* = the peer-and-sharing theme; childhood.firstStage = the first stretch of childhood (material, care, discipline, expression, peers are SEPARATE axes: never say "rich family" from strong material, never say "unloved" from light care); childhood.laterStage = at most one short mention of the teens; childhood.startsLabel tells when the first stretch begins, say it only in life-stage words. Read interactions as moods ("a sense of ease", "friction", "a shift in atmosphere"), never as events. If a hae and a wonjin appear on the same pair in natalRelations, treat them as ONE quiet friction, not two.
 - MAY write (tendencies and atmosphere): the tone of the home (practical or emotional), what the child felt about closeness and distance, early independence, how values and learning were passed on, competition and cooperation with peers or siblings, what overflowed and what was short.
+- PARENTS AND SIBLINGS, STRICT: speak of "your parents" together and of the atmosphere of the home. NEVER describe the father and the mother separately, never give either parent a personality, a style, a job or a role (not "your father was ...", not "your mother was ..."). For siblings, never say whether the reader has siblings, never say whether they are older or younger, brothers or sisters, and never say they were an only child; speak only of how the reader related to peers and to anyone close to their age, and you may write it so it fits both a reader with siblings and an only child ("whether you shared a room with a brother or sister or only with your own thoughts, ...").
 - MUST NOT write (never state as fact): a parent's death, divorce, remarriage, illness, affair or job; a stepparent, grandparent or relative who raised the child; how many siblings and their gender, birth order; abuse or neglect; family wealth or bankruptcy; "your parents' marriage caused your relationship problems"; "your father pressed down your mother". Speak of the felt quality of relationships only.
 - Many people grow up happy: do not force a wound the chart does not show. Say what was plentiful as well as what was missing.
 - SECTION DATA natalProfile.tenGodBalance shows which life themes were overflowing and which nearly empty from the start. Use it, translated into everyday scenes, for "what overflowed, what was short, how you filled the gap", and never name the data terms.
-- Cover mother, father and siblings (only what the chart shows; if nothing is shown, say the family picture is quiet and talk about the child's inner world), what overflowed and what was short, how you filled the gap, what was hard, and what you got lost in.`,
+- Cover the home atmosphere and the felt relationship with your parents as a pair, how you related to peers or siblings in general (not whether you had any), (if the chart shows little, say the family picture is quiet and talk about the child's inner world), what overflowed and what was short, how you filled the gap, what was hard, and what you got lost in.`,
   3: `- Where you are now: the current 10-year stretch of life (say what kind of season it is in plain words; you may give its years from SECTION DATA luckCycles.current.yearsActive and the reader's age from the CUSTOMER block), the strength that carried you here, your charm, the gap between who you want to be and who you actually are and whether and how it can change, one sincere compliment, one blunt thing you need to hear, a blessing you already enjoy, and one habit of the mind that is hard to quit.
 - Use the cycle years and ages ONLY as listed in luckCycles. The same cycle always has the same years and ages.`,
   4: `- Deliver everything the free page promised: concrete jobs, the kinds of fields they sit in, and the year the path opens wide. Name 4-6 specific jobs or roles in total (real, current job titles of today's market, for example product manager, data analyst, clinic nurse, game designer, content strategist) grouped into 2-3 clusters that follow from SECTION DATA career/careerLean, spread across several cards, then say which cluster is the stronger path for building money (consistent with section 05).
@@ -109,6 +110,9 @@ Each card is 2-3 sentences, ${SECTION_CARD_TARGET} characters (hard maximum ${SE
 
 YEARS
 Write a specific year (past, present or future) only when it appears in that section's DATA; copy it exactly. Past years in the past tense. Never invent a year or an age, never copy years from the free facts, never work out ages yourself. Section 02 has no years at all. If a section has no usable year, write none.
+
+MONTHS
+Name a month only from SECTION DATA monthly: a month is named for love only if it is in meetingOrDeepeningLove, for money only if it is in moneyOpportunities (if that list is empty, name no month for money), for a change or a new start only if it is in makingAChange, and for steady or grounded choices only if it is in steadyGroundedChoices. A month in cautionMonths may be named only as a time to be careful. Never write a range of months, and when a year is written next to a month it must be the year in the data.
 
 BINDING FACT RULES
 - strength.rule in the data is binding and never contradicted. The strength score is out of 120, never a percentage.
@@ -195,7 +199,17 @@ export function buildSectionSlice(n: number, inp: SectionInputs): any {
   const lc = ff.luckCycles
   const cycles = lc ? { previous: lc.previous, current: lc.current, next: lc.next, changesInYear: lc.changesInYear, note: lc.note } : null
   const mw = inp.monthlyWindows
-  const supportive = mw ? { todayISO: mw.todayISO, supportiveMonthsFor: mw.supportiveMonthsFor, note: mw.note } : null
+  const cautionMonths: string[] = Array.isArray(mw?.months)
+    ? mw.months.filter((m: any) => (m.relationsToYourChart ?? []).some((r: any) => r.polarity === 'bad')).map((m: any) => m.month)
+    : []
+  const supportive = mw
+    ? {
+        todayISO: mw.todayISO,
+        supportiveMonthsFor: mw.supportiveMonthsFor,
+        cautionMonths,
+        note: mw.note + ' MONTH RULES: name a month only if it is in a supportiveMonthsFor list that matches what you say about it (love months for love, moneyOpportunities for money, makingAChange for change, steadyGroundedChoices for steady choices). A month in cautionMonths may be named only as a time to be careful. Never write a range of months ("April through June") and never name any other month.',
+      }
+    : null
   const lite = pick(ff, ['reportYear', 'dayMaster', 'strength', 'gyeokguk', 'yongsin', 'tenGodsByPosition', 'tenGodsByGod', 'sinsalByPillar'])
   switch (n) {
     case 1:
@@ -210,7 +224,10 @@ export function buildSectionSlice(n: number, inp: SectionInputs): any {
         natalPillars: chart.natalPillars,
         earlyLifeCycles: early,
         natalProfile: inp.natalProfile ? { tenGodBalance: inp.natalProfile.tenGodBalance, elementBalance: inp.natalProfile.elementBalance } : null,
-        familyChildhood: inp.familyChildhood ?? null,
+        // Parents are given only as one home atmosphere: no separate father / mother traits reach the writer.
+        familyChildhood: inp.familyChildhood
+          ? { ...inp.familyChildhood, parents: { pattern: inp.familyChildhood.parents?.pattern ?? [], how: inp.familyChildhood.parents?.how } }
+          : null,
         earlyLifeCyclesNote: 'The first two 10-year stretches of life, childhood to early adulthood. Years and ages are intentionally removed: write NO years and NO ages in this section.',
       }
     }
@@ -280,6 +297,101 @@ export function allowedYearsForSection(n: number, slice: unknown, reportYear: nu
   const allowed = new Set<number>([reportYear])
   for (const m of compact(slice).matchAll(/\b(?:19|20)\d{2}\b/g)) allowed.add(Number(m[0]))
   return { allowed, noYears: false }
+}
+
+// ---------------------------------------------------------------------------------------------
+// 월 검증: 카드가 말한 달이 monthlyWindows 근거와 맞는지 코드로 확인한다 (AI 호출 없음)
+// ---------------------------------------------------------------------------------------------
+const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+export interface MonthFacts {
+  order: string[] // month names in the order of the 12-month window
+  byName: Record<string, { year: number; friction: boolean; love: boolean; money: boolean; change: boolean; steady: boolean }>
+  lists: { love: string[]; money: string[]; change: string[]; steady: string[]; caution: string[] }
+}
+export function buildMonthFacts(mw: any): MonthFacts | null {
+  if (!mw || !Array.isArray(mw.months) || mw.months.length === 0) return null
+  const sup = mw.supportiveMonthsFor ?? {}
+  const has = (k: string, ym: string) => Array.isArray(sup[k]) && sup[k].includes(ym)
+  const order: string[] = []
+  const byName: MonthFacts['byName'] = {}
+  for (const m of mw.months) {
+    const ym = String(m.month ?? '')
+    const mm = Number(ym.slice(5, 7))
+    if (!(mm >= 1 && mm <= 12)) continue
+    const name = MONTH_NAMES[mm - 1]
+    order.push(name)
+    byName[name] = {
+      year: Number(ym.slice(0, 4)),
+      friction: (m.relationsToYourChart ?? []).some((r: any) => r.polarity === 'bad'),
+      love: has('meetingOrDeepeningLove', ym),
+      money: has('moneyOpportunities', ym),
+      change: has('makingAChange', ym),
+      steady: has('steadyGroundedChoices', ym),
+    }
+  }
+  const nm = (k: string) => (Array.isArray(sup[k]) ? sup[k] : []).map((ym: string) => MONTH_NAMES[Number(String(ym).slice(5, 7)) - 1]).filter(Boolean)
+  return {
+    order,
+    byName,
+    lists: { love: nm('meetingOrDeepeningLove'), money: nm('moneyOpportunities'), change: nm('makingAChange'), steady: nm('steadyGroundedChoices'), caution: order.filter((n) => byName[n].friction) },
+  }
+}
+export function monthGuidance(mf: MonthFacts): string {
+  const f = (a: string[]) => (a.length ? a.join(', ') : 'none (name no month for this)')
+  return `Months you may name: for love ${f(mf.lists.love)}; for money ${f(mf.lists.money)}; for a change or new start ${f(mf.lists.change)}; for steady or grounded choices ${f(mf.lists.steady)}. Months to be careful in (name only as a caution): ${f(mf.lists.caution)}.`
+}
+
+const MONTH_RE = /\b(January|February|March|April|May|June|July|August|September|October|November|December)\b(?:,?\s+((?:19|20)\d{2}))?/g
+const MAY_CONTEXT = /\b(?:in|of|through|to|and|from|during|late|early|mid|by|until|between|around|every|each|next|last|this|or|than)\s+$/i
+const BETWEEN_RE = /\bbetween\s+(January|February|March|April|May|June|July|August|September|October|November|December)\b(?:\s+(?:19|20)\d{2})?\s+and\s+(January|February|March|April|May|June|July|August|September|October|November|December)\b/gi
+const RANGE_RE = /\b(January|February|March|April|May|June|July|August|September|October|November|December)\b(?:\s+(?:19|20)\d{2})?\s*(?:through|to|until|–|-)\s*(January|February|March|April|May|June|July|August|September|October|November|December)\b/g
+const CAUTION_WORDS = /\b(careful|carefully|caution|cautious|friction|clash|slow down|slow things|avoid|pause|tension|tense|delay|hold off|not the time|go slowly|be wary)\b/i
+const MONEY_WORDS = /\b(money|income|earn|earning|earnings|revenue|financial|profit|cash|wealth|salary|contract|contracts|commercial|deal|deals|sales)\b/i
+const LOVE_WORDS = /\b(love|romance|romantic|partner|dating|date|relationship|relationships|couple|marriage|meet someone|meeting someone)\b/i
+const CHANGE_WORDS = /\b(change|changes|change-friendly|switch|move|launch|start|begin|shift|new)\b/i
+const STEADY_WORDS = /\b(steady|steadier|grounded|solid|stable|consolidate|consolidating|settle)\b/i
+const NOW_WORDS = /\b(today|right now|currently|these days|this month|so far)\b/i
+
+/** 카드 문장 안의 달 언급이 데이터와 어긋나는 곳을 문장으로 돌려준다. 문제가 없으면 빈 배열. */
+export function findMonthProblems(text: string, mf: MonthFacts): string[] {
+  const named = new Map<string, number | null>() // name -> explicit year or null
+  for (const m of text.matchAll(MONTH_RE)) {
+    const name = m[1]
+    if (name === 'May' && !m[2] && !MAY_CONTEXT.test(text.slice(Math.max(0, (m.index ?? 0) - 14), m.index ?? 0))) continue
+    named.set(name, m[2] ? Number(m[2]) : (named.get(name) ?? null))
+  }
+  const inRange: string[] = []
+  for (const r of [...text.matchAll(RANGE_RE), ...text.matchAll(BETWEEN_RE)]) {
+    const a = MONTH_NAMES.indexOf(r[1]), b = MONTH_NAMES.indexOf(r[2])
+    inRange.push(`${r[1]} to ${r[2]}`)
+    for (let i = a, guard = 0; guard < 12; i = (i + 1) % 12, guard++) {
+      if (!named.has(MONTH_NAMES[i])) named.set(MONTH_NAMES[i], null)
+      if (i === b) break
+    }
+  }
+  if (named.size === 0) return []
+  const issues: string[] = []
+  if (inRange.length) issues.push(`a range of months (${inRange.join('; ')}) is not allowed`)
+  const caution = CAUTION_WORDS.test(text)
+  const now = NOW_WORDS.test(text)
+  const money = MONEY_WORDS.test(text), love = LOVE_WORDS.test(text), change = CHANGE_WORDS.test(text), steady = STEADY_WORDS.test(text)
+  for (const [name, year] of named) {
+    const m = mf.byName[name]
+    if (!m) { issues.push(`${name} is not in the 12 months of the data`); continue }
+    if (year !== null && year !== m.year) { issues.push(`${name} ${year} is wrong (that ${name} is in ${m.year})`); continue }
+    // The current month may be named as "today" even when it is a friction month.
+    if (name === mf.order[0] && now) continue
+    if (m.friction && !caution && !(change && m.change) && !(steady && m.steady)) { issues.push(`${name} is a friction month and is not written as a caution`); continue }
+    if (!m.friction && !m.love && !m.money && !m.change && !m.steady) { issues.push(`${name} has no supportive signal in the data`); continue }
+    if (caution) continue
+    const topics: Array<[string, boolean]> = []
+    if (money) topics.push(['money', m.money])
+    if (love) topics.push(['love', m.love])
+    if (change) topics.push(['change', m.change])
+    if (steady) topics.push(['steady', m.steady])
+    if (topics.length > 0 && !topics.some(([, ok]) => ok)) issues.push(`${name} is not a ${topics.map(([t]) => t).join(' or ')} month`)
+  }
+  return issues
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -357,7 +469,7 @@ export function buildWriterUserPrompt(inp: SectionInputs, spineText: string, gro
   const age = inp.birthYear ? `about ${inp.reportYear - inp.birthYear} (international age; the report year minus the birth year)` : 'unknown'
   const required = (n: number): string => {
     const r = inp.requiredSentences
-    if (n === 3 && r[0]) return `REQUIRED SENTENCE (the free page teases it, so it must appear in one card of this section; keep the wording close and fill the blank from the data, with ONE opportunity and ONE thing to watch):\n${r[0]}`
+    if (n === 3 && r[0]) return `REQUIRED SENTENCE (the free page teases it, so it must appear in one card of this section; keep the wording close and fill the blank from the data, with ONE opportunity and ONE thing to watch):\n${r[0]}${r[4] ? '\n\nSECOND REQUIRED SENTENCE (the 10-year stretch changes next year, so this must also appear in one card of this section):\n' + r[4] : ''}`
     if (n === 6 && r[1]) return `REQUIRED SENTENCE (the free page teases it; put it in ONE card of this section; keep the years exactly; write the [bracketed] parts yourself; use the wording "the chance of a meaningful connection is highest", never "you will meet your spouse"):\n${r[1]}`
     if (n === 4 && r[2]) return `REQUIRED SENTENCE (the free page teases it; put it in one card of this section, keep the year exactly):\n${r[2]}`
     if (n === 5 && r[3]) return `REQUIRED SENTENCE (the free page teases it; put it in one card of this section, in your own natural words, with the years and score label):\n${r[3]}`

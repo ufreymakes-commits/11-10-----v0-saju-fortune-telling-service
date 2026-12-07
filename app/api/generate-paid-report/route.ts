@@ -20,7 +20,7 @@ import {
   withRequiredSentences,
   buildRequiredSentenceList,
 } from '@/lib/saju/paid-notes'
-import { runSectionsPipeline, SECTION_CARD_MAX, type SectionInputs } from '@/lib/saju/paid-sections'
+import { runSectionsPipeline, SECTION_CARD_MAX, buildMonthFacts, findMonthProblems, monthGuidance, type MonthFacts, type SectionInputs } from '@/lib/saju/paid-sections'
 import { buildCareerFacts } from '@/lib/saju/career'
 import { buildNatalProfile } from '@/lib/saju/natal-profile'
 import { buildFamilyChildhood } from '@/lib/saju/family-childhood'
@@ -266,9 +266,9 @@ const REGULAR_CARD_MAX = 260
 const SPECIAL_CARD_MAX = 300
 const REPAIR_MAX_CARDS = 12
 
-type ProblemKind = 'long' | 'repeated' | 'truth-bomb' | 'duplicate' | 'guard' | 'promise' | 'relation' | 'year'
+type ProblemKind = 'long' | 'repeated' | 'truth-bomb' | 'duplicate' | 'guard' | 'promise' | 'relation' | 'year' | 'month'
 // 수리 대상이 상한을 넘으면 앞쪽 종류부터 고친다.
-const PROBLEM_PRIORITY: ProblemKind[] = ['year', 'relation', 'guard', 'promise', 'truth-bomb', 'long', 'repeated', 'duplicate']
+const PROBLEM_PRIORITY: ProblemKind[] = ['year', 'month', 'relation', 'guard', 'promise', 'truth-bomb', 'long', 'repeated', 'duplicate']
 const problemRank = (card: { problems: Array<{ kind: ProblemKind }> }) =>
   Math.min(...card.problems.map((p) => PROBLEM_PRIORITY.indexOf(p.kind)))
 interface ProblemCard {
@@ -364,6 +364,8 @@ function findProblemCards(
     // 새 섹션 파이프라인: Truth Bomb 카드가 없고, 카드가 더 길고, 연도는 그 섹션 데이터에 있는 것만 허용한다.
     sectionsMode?: boolean
     yearRules?: Record<string, { allowed: Set<number>; noYears: boolean }>
+    // 새 섹션 파이프라인: 카드가 말한 달이 monthlyWindows 근거와 맞는지 본다
+    monthFacts?: MonthFacts | null
   } = {},
 ): ProblemCard[] {
   const flagged = new Map<number, ProblemCard>()
@@ -408,6 +410,12 @@ function findProblemCards(
       if (rule) {
         const badYears = [...new Set([...text.matchAll(/\b(?:19|20)\d{2}\b/g)].map((m) => Number(m[0])))].filter((y) => rule.noYears || !rule.allowed.has(y))
         if (badYears.length > 0) addProblem('year', badYears.join(', '))
+      }
+
+      // a-3) 월: 말한 달이 데이터와 어긋나면(마찰 달을 좋은 달로, 재물 기회가 없는 달을 재물 달로, 달 범위, 틀린 연도) 문제 카드
+      if (extra.sectionsMode && extra.monthFacts) {
+        const monthIssues = findMonthProblems(text, extra.monthFacts)
+        if (monthIssues.length > 0) addProblem('month', monthIssues.join('; '))
       }
 
       // b) 반복 용어: 앞의 4장은 두고 5번째 카드부터 문제 카드
@@ -470,7 +478,7 @@ async function repairProblemCards(
   closingLetter: { text: string; tooLong: boolean; promise: string | null } | null,
   finalFacts: any,
   longPermissions: Array<{ text: string; i: number }> = [],
-  options: { limit?: number; sectionsMode?: boolean } = {},
+  options: { limit?: number; sectionsMode?: boolean; monthGuidance?: string } = {},
 ): Promise<Map<string, string>> {
   const limit = options.limit ?? 220
   const describe = (c: ProblemCard) =>
@@ -488,6 +496,8 @@ async function repairProblemCards(
           return `It makes a promise ("${p.detail}"). Rewrite it as a tendency ("tends to", "may", "the chart leans toward"), with no guarantee and no certainty, keeping the same facts and years and staying shorter than ${limit} characters.`
         if (p.kind === 'truth-bomb')
           return `Another Truth Bomb card already uses the same main chart item ('${p.detail}'). Pick a DIFFERENT chart item from FINAL FACTS, keep the "Truth Bomb: " prefix, and stay shorter than ${limit} characters.`
+        if (p.kind === 'month')
+          return `It names a month that does not match the data (${p.detail}). Rewrite it so it names NO month at all (use plain words such as "in the coming months" or "later next year"), unless a month from this list fits what the card says: ${options.monthGuidance ?? 'none'}. Never write a range of months. Keep everything else and stay shorter than ${limit} characters.`
         if (p.kind === 'year')
           return `It uses a year that is not in the data for this section (${p.detail}). Rewrite it so it has NO year at all (describe the timing in plain words such as "a few years from now"), keeping everything else, in about the same length.`
         return `Another card in the same section already says the same thing. Say something NEW for this section from FINAL FACTS, shorter than ${limit} characters.`
@@ -1936,10 +1946,11 @@ ${structureBlock}`
         closingLetter = nameFix.text
       }
       letterNameRepairedByCode = nameFix.repaired
+      const monthFacts = pipelineUsed === 'sections' ? buildMonthFacts(notesMonthlyWindows) : null
       const flaggedCards = findProblemCards(
         paidFacts as any[],
         [finalFacts?.lovePeak?.peak?.year, finalFacts?.lovePeak?.upcomingPeak?.year].filter((y) => y !== undefined && y !== null),
-        { outsideTexts: [closingLetter, ...permissions], allowedRelations, sectionsMode: pipelineUsed === 'sections', yearRules: sectionYearRules },
+        { outsideTexts: [closingLetter, ...permissions], allowedRelations, sectionsMode: pipelineUsed === 'sections', yearRules: sectionYearRules, monthFacts },
       ).slice(0, REPAIR_MAX_CARDS)
       const closingTooLong = closingLetter.length > CLOSING_LETTER_MAX
       const closingPromise = closingLetter.match(PROMISE_PATTERN)?.[0] ?? null
@@ -1949,7 +1960,7 @@ ${structureBlock}`
       if (flaggedCards.length > 0 || closingTooLong || closingPromise || longPermissions.length > 0) {
         const countKind = (kind: ProblemKind) => flaggedCards.filter((c) => c.problems.some((p) => p.kind === kind)).length
         console.log(
-          `[v0] repair pass: flagged ${flaggedCards.length} cards (long ${countKind('long')}, repeated ${countKind('repeated')}, truth-bomb ${countKind('truth-bomb')}, duplicate ${countKind('duplicate')}, guard ${countKind('guard')}, promise ${countKind('promise')})` +
+          `[v0] repair pass: flagged ${flaggedCards.length} cards (long ${countKind('long')}, repeated ${countKind('repeated')}, truth-bomb ${countKind('truth-bomb')}, duplicate ${countKind('duplicate')}, guard ${countKind('guard')}, promise ${countKind('promise')}, month ${countKind('month')})` +
             (closingTooLong || closingPromise ? ` + closing letter (${closingLetter.length} chars)` : ''),
         )
         const repairStart = Date.now()
@@ -1959,7 +1970,7 @@ ${structureBlock}`
             closingTooLong || closingPromise ? { text: closingLetter, tooLong: closingTooLong, promise: closingPromise } : null,
             finalFacts,
             longPermissions,
-            pipelineUsed === 'sections' ? { limit: 380, sectionsMode: true } : {},
+            pipelineUsed === 'sections' ? { limit: 380, sectionsMode: true, monthGuidance: monthFacts ? monthGuidance(monthFacts) : undefined } : {},
           )
           const cleanRewrite = (raw: string) => {
             let text = CJK_TEST.test(raw) ? sanitizeCJKArtifacts(raw) : raw
