@@ -813,6 +813,7 @@ export function buildCareerFacts(saju: any, today = new Date()) {
       nextCycle: t.nextCycle && { years: t.nextCycle.years, opens: t.nextCycle.opens, pressured: t.nextCycle.pressured, themes: t.nextCycle.themes },
       years: t.years.map((y: any) => ({ year: y.year, score: y.score, opens: y.opens, pressured: y.pressured, themes: y.themes })),
       bestCareerYear: t.bestCareerYear,
+      openingYears: (t.openingYears ?? []).map((y: any) => (typeof y === 'number' ? y : y.year)),
       cautionYears: t.cautionYears,
       windows: t.windows,
       openingStars: t.mediatorStars, pressureStars: t.pressureStars,
