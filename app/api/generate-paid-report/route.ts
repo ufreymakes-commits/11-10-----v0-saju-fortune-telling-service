@@ -1594,7 +1594,7 @@ ${structureBlock}`
         pipelineFallback = stage.reason
       }
     }
-    console.log(`[v0] pipeline: ${pipelineUsed}${pipelineFallback ? ` (fallback: ${pipelineFallback})` : ''}`)
+    console.log(`[v0] pipeline: ${pipelineUsed}${pipelineFallback ? ` (fallback: ${pipelineFallback})` : ''} | env PAID_PIPELINE=${JSON.stringify(process.env.PAID_PIPELINE ?? null)} -> ${PIPELINE} | code=sections-v2`)
 
     // 6. Gemini API 호출 with retry logic (최대 3번 시도)
     console.log('[v0] Calling Gemini API...')
