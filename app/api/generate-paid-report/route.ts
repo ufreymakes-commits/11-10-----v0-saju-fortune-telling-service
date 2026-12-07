@@ -10,7 +10,7 @@ import { TAILS } from '@/lib/saju/tails'
 import { stripGumihoSignature } from '@/lib/letter-signature'
 import { buildGuardBlock, checkGuards, findGuardHits, type GuardHit } from '@/lib/saju/ten-god-guards'
 import { buildGumihoInputs, stripCjkDeep } from '@/lib/saju/gumiho-context'
-import { PAID_MODEL, THINK, googleThinking, withThinkingFallback } from '@/lib/ai/models'
+import { PAID_MODEL, THINK, googleThinking, withThinkingFallback, sectionsModel, thinkingOptionsFor, thinkingConfigsFor } from '@/lib/ai/models'
 import {
   NOTES_SYSTEM_PROMPT,
   buildNotesUserPrompt,
@@ -23,6 +23,7 @@ import {
 import { runSectionsPipeline, SECTION_CARD_MAX, type SectionInputs } from '@/lib/saju/paid-sections'
 import { buildCareerFacts } from '@/lib/saju/career'
 import { buildNatalProfile } from '@/lib/saju/natal-profile'
+import { buildFamilyChildhood } from '@/lib/saju/family-childhood'
 import { focusYearFor } from '@/lib/report-year'
 import { buildLookBacks } from '@/lib/saju/life-events'
 
@@ -522,21 +523,22 @@ async function repairProblemCards(
     })
   }
 
+  const repairModel = options.sectionsMode ? sectionsModel() : PAID_MODEL
   const result = await withThinkingFallback(
-    THINK.paidLow,
+    thinkingConfigsFor(repairModel, THINK.paidLow),
     (thinkingConfig) =>
       generateText({
-        model: PAID_MODEL,
+        model: repairModel,
         system: options.sectionsMode
           ? `${REPAIR_SYSTEM_PROMPT}\n- This report writes in plain everyday language: do NOT add Saju terms, stem-branch names or quoted chart names. Keep the concrete everyday scene and the sharp, specific voice of the original card.`
           : REPAIR_SYSTEM_PROMPT,
         prompt: `=== FINAL FACTS ===\n${JSON.stringify(finalFacts, null, 2)}\n${buildGuardBlock(finalFacts)}\n\n=== CARDS TO REWRITE (JSON) ===\n${JSON.stringify(items, null, 2)}\n\nRewrite ONLY these cards and return the JSON array [{"index", "text"}].`,
         maxOutputTokens: 6000,
         temperature: 0.3,
-        providerOptions: googleThinking(thinkingConfig),
+        providerOptions: thinkingOptionsFor(repairModel, thinkingConfig),
         abortSignal: AbortSignal.timeout(60000),
       }),
-    PAID_MODEL,
+    repairModel,
   )
 
   const rewrites = new Map<string, string>()
@@ -1022,6 +1024,7 @@ function prepareSectionInputs(a: {
     freeInterpretation: stripCjkDeep(a.freeInterpretation),
     lookBacks,
     natalProfile: (() => { try { return buildNatalProfile(a.sajuData) } catch (e) { console.error('[v0] natalProfile failed (continuing without):', e); return undefined } })(),
+    familyChildhood: (() => { try { return buildFamilyChildhood(a.sajuData) } catch (e) { console.error('[v0] familyChildhood failed (continuing without):', e); return null } })(),
     careerLean: inputs.careerLean,
     guardBlock: buildGuardBlock(inputs.finalFacts),
     requiredSentences: buildRequiredSentenceList(inputs.finalFacts, a.reportYear),
@@ -1596,7 +1599,7 @@ ${structureBlock}`
         pipelineFallback = stage.reason
       }
     }
-    console.log(`[v0] pipeline: ${pipelineUsed}${pipelineFallback ? ` (fallback: ${pipelineFallback})` : ''} | env PAID_PIPELINE=${JSON.stringify(process.env.PAID_PIPELINE ?? null)} -> ${PIPELINE} | code=sections-v2`)
+    console.log(`[v0] pipeline: ${pipelineUsed}${pipelineFallback ? ` (fallback: ${pipelineFallback})` : ''} | env PAID_PIPELINE=${JSON.stringify(process.env.PAID_PIPELINE ?? null)} -> ${PIPELINE} | sectionsModel=${sectionsModel()} | code=sections-v2`)
 
     // 6. Gemini API 호출 with retry logic (최대 3번 시도)
     console.log('[v0] Calling Gemini API...')

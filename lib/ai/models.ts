@@ -1,6 +1,24 @@
 export const PAID_MODEL = 'google/gemini-3.8-flash' // paid 99-facts report, its repairs, Gumiho
 export const FREE_MODEL = 'google/gemini-3.5-flash-lite' // free 3-facts report (cheap)
 
+/**
+ * 새 섹션 파이프라인(PAID_PIPELINE=sections)과 그 보정 호출만 쓰는 모델. 환경변수 PAID_MODEL_OVERRIDE 로 바꾼다.
+ * 예: anthropic/claude-sonnet-5-5 (AI Gateway 모델 문자열). 비어 있으면 기본 PAID_MODEL(Gemini).
+ * 구구미호·연간 스냅샷 등 다른 기능은 이 값을 쓰지 않는다.
+ */
+export function sectionsModel(): string {
+  return (process.env.PAID_MODEL_OVERRIDE ?? '').trim() || PAID_MODEL
+}
+/** Google(Gemini) 모델일 때만 thinkingConfig 를 보낸다. 다른 공급자는 옵션 없이 호출. */
+export const isGoogleModel = (model: string) => model.startsWith('google/')
+export function thinkingOptionsFor(model: string, thinkingConfig: Record<string, unknown>): any {
+  return isGoogleModel(model) ? { google: { thinkingConfig } } : undefined
+}
+/** Gemini 가 아니면 thinking 설정 재시도 의미가 없으므로 한 번만 시도하도록 설정 목록을 줄인다. */
+export function thinkingConfigsFor<T>(model: string, configs: T[]): T[] {
+  return isGoogleModel(model) ? configs : configs.slice(0, 1)
+}
+
 export type Thinking = Record<string, unknown>
 
 /** AI SDK providerOptions for a Google thinking config. */

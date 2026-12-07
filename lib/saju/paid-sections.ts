@@ -2,7 +2,7 @@
 // 섹션마다 "고객이 궁금해하는 질문 목록"에 답하는 한 덩어리 글을 쓰고, 번호 붙은 카드 문장만 코드가 잘라 카드 JSON으로 만든다.
 // 이 파일은 기존 파이프라인(paid-notes.ts / route.ts)을 건드리지 않는다. 스위치가 꺼져 있으면 아무 데서도 호출되지 않는다.
 import { generateText } from 'ai'
-import { PAID_MODEL } from '@/lib/ai/models'
+import { sectionsModel, thinkingOptionsFor, thinkingConfigsFor } from '@/lib/ai/models'
 import { TAILS } from './tails'
 import { stripCjkDeep } from './gumiho-context'
 
@@ -48,6 +48,9 @@ const SECTION_RULES: Record<number, string> = {
 - Card 1 uses a warm image (garden, sunlight, steady ground).
 - Cover, with the shape above: what you have naturally enjoyed or been drawn to, what keeps not going your way and frustrates you, the one trait that makes you different from most people, and where your natural strengths and your soft spots sit. End the section by pointing forward to the sections that follow, without naming them.`,
   2: `- NO YEARS AND NO AGES AT ALL in this section: never write a four-digit year, never write "at age 7" or "in your twenties" as a date. Speak in life stages instead ("as a small kid", "around the time you started school", "in your teens"). The chart data for this section deliberately has no years.
+- SECTION DATA familyChildhood is the evidence for this section (natalProfile.tenGodBalance supports it). Use it as hidden evidence, translated into everyday scenes, and never name any data term. parents.* = the atmosphere of the family seats; siblings.* = the peer-and-sharing theme; childhood.firstStage = the first stretch of childhood (material, care, discipline, expression, peers are SEPARATE axes: never say "rich family" from strong material, never say "unloved" from light care); childhood.laterStage = at most one short mention of the teens; childhood.startsLabel tells when the first stretch begins, say it only in life-stage words. Read interactions as moods ("a sense of ease", "friction", "a shift in atmosphere"), never as events. If a hae and a wonjin appear on the same pair in natalRelations, treat them as ONE quiet friction, not two.
+- MAY write (tendencies and atmosphere): the tone of the home (practical or emotional), what the child felt about closeness and distance, early independence, how values and learning were passed on, competition and cooperation with peers or siblings, what overflowed and what was short.
+- MUST NOT write (never state as fact): a parent's death, divorce, remarriage, illness, affair or job; a stepparent, grandparent or relative who raised the child; how many siblings and their gender, birth order; abuse or neglect; family wealth or bankruptcy; "your parents' marriage caused your relationship problems"; "your father pressed down your mother". Speak of the felt quality of relationships only.
 - Many people grow up happy: do not force a wound the chart does not show. Say what was plentiful as well as what was missing.
 - SECTION DATA natalProfile.tenGodBalance shows which life themes were overflowing and which nearly empty from the start. Use it, translated into everyday scenes, for "what overflowed, what was short, how you filled the gap", and never name the data terms.
 - Cover mother, father and siblings (only what the chart shows; if nothing is shown, say the family picture is quiet and talk about the child's inner world), what overflowed and what was short, how you filled the gap, what was hard, and what you got lost in.`,
@@ -148,6 +151,7 @@ Write nothing before the first mark and nothing after the last. The card lines [
 // 입력 모음
 // ---------------------------------------------------------------------------------------------
 import type { NatalProfile } from './natal-profile'
+import type { FamilyChildhood } from './family-childhood'
 
 export interface SectionInputs {
   displayName: string
@@ -171,6 +175,8 @@ export interface SectionInputs {
   requiredSentences: string[]
   /** 섹션 1·2용 타고난 구조(풍경, 오행·십성 과다/결핍, 구조). 없으면 생략. */
   natalProfile?: NatalProfile
+  /** 섹션 2용 가족·유년기 블록. */
+  familyChildhood?: FamilyChildhood | null
 }
 
 const pick = (o: any, keys: string[]) => {
@@ -204,6 +210,7 @@ export function buildSectionSlice(n: number, inp: SectionInputs): any {
         natalPillars: chart.natalPillars,
         earlyLifeCycles: early,
         natalProfile: inp.natalProfile ? { tenGodBalance: inp.natalProfile.tenGodBalance, elementBalance: inp.natalProfile.elementBalance } : null,
+        familyChildhood: inp.familyChildhood ?? null,
         earlyLifeCyclesNote: 'The first two 10-year stretches of life, childhood to early adulthood. Years and ages are intentionally removed: write NO years and NO ages in this section.',
       }
     }
@@ -492,15 +499,16 @@ export function assembleMainFacts(parts: ParsedPart[]) {
 type Cfg = Record<string, unknown>
 async function callModel(args: { system: string; prompt: string; maxOutputTokens: number; temperature: number; timeoutMs: number; configs: Cfg[]; validate?: (text: string) => void }) {
   let lastError: unknown
-  for (const thinkingConfig of args.configs) {
+  const modelId = sectionsModel()
+  for (const thinkingConfig of thinkingConfigsFor(modelId, args.configs)) {
     try {
       const result = await generateText({
-        model: PAID_MODEL,
+        model: modelId,
         system: args.system,
         prompt: args.prompt,
         maxOutputTokens: args.maxOutputTokens,
         temperature: args.temperature,
-        providerOptions: { google: { thinkingConfig: thinkingConfig as any } },
+        providerOptions: thinkingOptionsFor(modelId, thinkingConfig as any),
         abortSignal: AbortSignal.timeout(args.timeoutMs),
       })
       if (result.finishReason === 'length') throw new Error('output truncated (finishReason: length)')
