@@ -266,9 +266,9 @@ const REGULAR_CARD_MAX = 260
 const SPECIAL_CARD_MAX = 300
 const REPAIR_MAX_CARDS = 12
 
-type ProblemKind = 'long' | 'repeated' | 'truth-bomb' | 'duplicate' | 'guard' | 'promise' | 'relation' | 'year' | 'month' | 'placeholder'
+type ProblemKind = 'long' | 'repeated' | 'truth-bomb' | 'duplicate' | 'guard' | 'promise' | 'relation' | 'year' | 'month' | 'placeholder' | 'grade'
 // 수리 대상이 상한을 넘으면 앞쪽 종류부터 고친다.
-const PROBLEM_PRIORITY: ProblemKind[] = ['placeholder', 'year', 'month', 'relation', 'guard', 'promise', 'truth-bomb', 'long', 'repeated', 'duplicate']
+const PROBLEM_PRIORITY: ProblemKind[] = ['placeholder', 'grade', 'year', 'month', 'relation', 'guard', 'promise', 'truth-bomb', 'long', 'repeated', 'duplicate']
 const problemRank = (card: { problems: Array<{ kind: ProblemKind }> }) =>
   Math.min(...card.problems.map((p) => PROBLEM_PRIORITY.indexOf(p.kind)))
 interface ProblemCard {
@@ -418,6 +418,12 @@ function findProblemCards(
         if (leftover) addProblem('placeholder', leftover[0])
       }
 
+      // a-2c) 등급 표현: 대운/연도를 "Low/High/rated/scored"처럼 등급으로 말하면 낙담시키므로 삶의 말("다지는 시기")로 바꾼다
+      if (extra.sectionsMode) {
+        const grade = text.match(/\b(?:rated|scored|graded|rating of)\s+(?:low|medium|high)\b|\b(?:low|medium|high)[- ](?:rated|scored|graded)\b|\b(?:low|medium|high)\s+(?:cycle|stretch|decade|grade|score|rating)\b|["“'‘]Low["”'’]/i)
+        if (grade) addProblem('grade', grade[0])
+      }
+
       // a-3) 월: 말한 달이 데이터와 어긋나면(마찰 달을 좋은 달로, 재물 기회가 없는 달을 재물 달로, 달 범위, 틀린 연도) 문제 카드
       if (extra.sectionsMode && extra.monthFacts) {
         const monthIssues = findMonthProblems(text, extra.monthFacts)
@@ -504,6 +510,8 @@ async function repairProblemCards(
           return `Another Truth Bomb card already uses the same main chart item ('${p.detail}'). Pick a DIFFERENT chart item from FINAL FACTS, keep the "Truth Bomb: " prefix, and stay shorter than ${limit} characters.`
         if (p.kind === 'placeholder')
           return `It contains an unfinished marker ${p.detail}. Remove the marker. If a sentence is left incomplete, finish it naturally in the same voice with a concrete, chart-grounded line, no brackets, keeping the same facts and staying shorter than ${limit} characters.`
+        if (p.kind === 'grade')
+          return `It uses a grade word ("${p.detail}"). Rewrite it with no grade or rating word at all (never "Low", "Medium", "High", "rated", "scored"); describe a weaker stretch in plain life words such as "a time of consolidating" or "a time to build your base", keeping the same facts and years and staying shorter than ${limit} characters.`
         if (p.kind === 'month')
           return `It names a month that does not match the data (${p.detail}). Rewrite it so it names NO month at all (use plain words such as "in the coming months" or "later next year"), unless a month from this list fits what the card says: ${options.monthGuidance ?? 'none'}. Never write a range of months. Keep everything else and stay shorter than ${limit} characters.`
         if (p.kind === 'year')
