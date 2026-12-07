@@ -391,7 +391,7 @@ export function PaidReportContent({ submission, paidReport: initialPaidReport, h
                     {gumihoRefunded ? (
                       <span className="text-sm font-bold text-foreground">Refunded</span>
                     ) : hasGumihoBundle || gumihoAnsweredQuestionId ? (
-                      <span className="text-sm font-bold text-foreground">Included in your order</span>
+                      <span className="text-sm font-bold text-foreground">Already paid ✓</span>
                     ) : (
                       <>
                         <span className="text-xs text-muted-foreground line-through">$19.99</span>
