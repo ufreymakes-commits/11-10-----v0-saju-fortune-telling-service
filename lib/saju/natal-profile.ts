@@ -106,7 +106,7 @@ export function buildNatalProfile(saju: any): NatalProfile {
       ...dominant.map((g) => `Overflowing theme "${g}" (${shares[g]}%): ${GROUP_MEANING[koOf(g)]?.lots ?? ''}`),
       ...scarce.map((g) => `Weak or barely visible theme "${g}" (${shares[g]}%; may exist only faintly underneath, never say it is totally absent): ${GROUP_MEANING[koOf(g)]?.lack ?? ''}`),
     ]
-    const missingSingles: string[] = (Array.isArray(saju?.tenGods?.missingIncludingHid) ? saju.tenGods.missingIncludingHid : []).map((x: string) => SINGLE_EN[x]).filter(Boolean)
+    const missingSingles: string[] = (Array.isArray(saju?.tenGods?.missingIncludingHidden) ? saju.tenGods.missingIncludingHidden : []).map((x: string) => SINGLE_EN[x]).filter(Boolean)
     tenGodBalance = { shares, dominant, scarce, lines, missingSingles }
   }
 
