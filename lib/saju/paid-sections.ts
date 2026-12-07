@@ -50,7 +50,7 @@ const SECTION_RULES: Record<number, string> = {
   2: `- NO YEARS AND NO AGES AT ALL in this section: never write a four-digit year, never write "at age 7" or "in your twenties" as a date. Speak in life stages instead ("as a small kid", "around the time you started school", "in your teens"). The chart data for this section deliberately has no years.
 - SECTION DATA familyChildhood is the evidence for this section (natalProfile.tenGodBalance supports it). Use it as hidden evidence, translated into everyday scenes, and never name any data term. parents.* = the overall atmosphere of the home; siblings.* = the peer-and-sharing theme; childhood.firstStage = the first stretch of childhood (material, care, discipline, expression, peers are SEPARATE axes: never say "rich family" from strong material, never say "unloved" from light care); childhood.laterStage = at most one short mention of the teens; childhood.startsLabel tells when the first stretch begins, say it only in life-stage words. Read interactions as moods ("a sense of ease", "friction", "a shift in atmosphere"), never as events. If a hae and a wonjin appear on the same pair in natalRelations, treat them as ONE quiet friction, not two.
 - MAY write (tendencies and atmosphere): the tone of the home (practical or emotional), what the child felt about closeness and distance, early independence, how values and learning were passed on, competition and cooperation with peers or siblings, what overflowed and what was short.
-- PARENTS AND SIBLINGS, STRICT: speak of "your parents" together and of the atmosphere of the home. NEVER describe the father and the mother separately, never give either parent a personality, a style, a job or a role (not "your father was ...", not "your mother was ..."). For siblings, never say whether the reader has siblings, never say whether they are older or younger, brothers or sisters, and never say they were an only child; speak only of how the reader related to peers and to anyone close to their age, and you may write it so it fits both a reader with siblings and an only child ("whether you shared a room with a brother or sister or only with your own thoughts, ...").
+- PARENTS AND SIBLINGS, STRICT: speak of "your parents" together and of the atmosphere of the home. NEVER describe the father and the mother separately, never give either parent a personality, a style, a job or a role (not "your father was ...", not "your mother was ..."). For siblings, never say whether the reader has siblings, never say whether they are older or younger, brothers or sisters, and never say they were an only child; speak only of how the reader related to peers and to anyone close to their age, and write it so it fits a reader with siblings and an only child alike (for example "whatever your family looked like, you learned early what sharing space and attention means"), and never mention a brother, a sister, a room shared with one, or being alone in a room.
 - MUST NOT write (never state as fact): a parent's death, divorce, remarriage, illness, affair or job; a stepparent, grandparent or relative who raised the child; how many siblings and their gender, birth order; abuse or neglect; family wealth or bankruptcy; "your parents' marriage caused your relationship problems"; "your father pressed down your mother". Speak of the felt quality of relationships only.
 - Many people grow up happy: do not force a wound the chart does not show. Say what was plentiful as well as what was missing.
 - SECTION DATA natalProfile.tenGodBalance shows which life themes were overflowing and which nearly empty from the start. Use it, translated into everyday scenes, for "what overflowed, what was short, how you filled the gap", and never name the data terms.
@@ -112,7 +112,7 @@ YEARS
 Write a specific year (past, present or future) only when it appears in that section's DATA; copy it exactly. Past years in the past tense. Never invent a year or an age, never copy years from the free facts, never work out ages yourself. Section 02 has no years at all. If a section has no usable year, write none.
 
 MONTHS
-Name a month only from SECTION DATA monthly: a month is named for love only if it is in meetingOrDeepeningLove, for money only if it is in moneyOpportunities (if that list is empty, name no month for money), for a change or a new start only if it is in makingAChange, and for steady or grounded choices only if it is in steadyGroundedChoices. A month in cautionMonths may be named only as a time to be careful. Never write a range of months, and when a year is written next to a month it must be the year in the data.
+Name a month only from SECTION DATA monthly: a month is named for love only if it is in meetingOrDeepeningLove, for money only if it is in moneyOpportunities (if that list is empty, name no month for money), for a change or a new start only if it is in makingAChange, and for steady or grounded choices only if it is in steadyGroundedChoices. A month in cautionMonths may be named only as a time to be careful. Never write a range of months, and when a year is written next to a month it must be the year in the data. Always write a month as its name ("April 2027"), never as "2027-04".
 
 BINDING FACT RULES
 - strength.rule in the data is binding and never contradicted. The strength score is out of 120, never a percentage.
@@ -207,7 +207,7 @@ export function buildSectionSlice(n: number, inp: SectionInputs): any {
         todayISO: mw.todayISO,
         supportiveMonthsFor: mw.supportiveMonthsFor,
         cautionMonths,
-        note: mw.note + ' MONTH RULES: name a month only if it is in a supportiveMonthsFor list that matches what you say about it (love months for love, moneyOpportunities for money, makingAChange for change, steadyGroundedChoices for steady choices). A month in cautionMonths may be named only as a time to be careful. Never write a range of months ("April through June") and never name any other month.',
+        note: mw.note + ' MONTH RULES: name a month only if it is in a supportiveMonthsFor list that matches what you say about it (love months for love, moneyOpportunities for money, makingAChange for change, steadyGroundedChoices for steady choices). A month in cautionMonths may be named only as a time to be careful. Never write a range of months ("April through June") and never name any other month. Write months as month names with the year ("April 2027"), never in the data format "2027-04".',
       }
     : null
   const lite = pick(ff, ['reportYear', 'dayMaster', 'strength', 'gyeokguk', 'yongsin', 'tenGodsByPosition', 'tenGodsByGod', 'sinsalByPillar'])
@@ -371,8 +371,9 @@ export function findMonthProblems(text: string, mf: MonthFacts): string[] {
   }
   if (named.size === 0) return []
   const issues: string[] = []
-  if (inRange.length) issues.push(`a range of months (${inRange.join('; ')}) is not allowed`)
   const caution = CAUTION_WORDS.test(text)
+  // A range is only fine when it warns about months that are ALL friction months.
+  if (inRange.length && !(caution && [...named.keys()].every((n) => mf.byName[n]?.friction))) issues.push(`a range of months (${inRange.join('; ')}) is not allowed`)
   const now = NOW_WORDS.test(text)
   const money = MONEY_WORDS.test(text), love = LOVE_WORDS.test(text), change = CHANGE_WORDS.test(text), steady = STEADY_WORDS.test(text)
   for (const [name, year] of named) {
@@ -517,8 +518,10 @@ Write your part now in the OUTPUT FORMAT.`
 // ---------------------------------------------------------------------------------------------
 // 조립: 번호 붙은 문장 → 카드 JSON (AI 호출 없음)
 // ---------------------------------------------------------------------------------------------
+// The data lists months as "2027-04"; readers must see "April 2027".
+const proseMonths = (t: string) => t.replace(/\b((?:19|20)\d{2})-(0[1-9]|1[0-2])\b/g, (_m, y: string, mm: string) => `${MONTH_NAMES[Number(mm) - 1]} ${y}`)
 const cleanLine = (s: string) =>
-  stripCjkDeep(s)
+  proseMonths(stripCjkDeep(s))
     .replace(/\*\*/g, '')
     .replace(/\s+/g, ' ')
     .trim()
