@@ -28,13 +28,22 @@ function wait(ms: number) {
 }
 
 // The page polls and can be reloaded, so the once-per-browser guard keeps purchases from being counted twice.
-function trackPaymentCompleted(submissionId: string) {
+// The value sent to TikTok is the amount actually paid (Essential / Package / Ultimate), read from the payment row.
+async function trackPaymentCompleted(submissionId: string) {
+  let value = Number(PRICE_USD)
+  try {
+    const res = await fetch(`/api/paypal/payment-status?submissionId=${encodeURIComponent(submissionId)}`, { cache: 'no-store' })
+    const data = await res.json()
+    if (data?.state === 'completed' && Number.isFinite(data.amount) && data.amount > 0) value = Number(data.amount)
+  } catch {
+    // keep the base price if the lookup fails
+  }
   fireOnce(`pay:${submissionId}`, () =>
     ttTrack(
       'CompletePayment',
       {
         contents: [{ content_id: '99-facts', content_type: 'product', content_name: '99 Facts Report' }],
-        value: Number(PRICE_USD),
+        value,
         currency: 'USD',
       },
       eventIdFor(submissionId, 'CompletePayment'),
@@ -71,7 +80,7 @@ export function PaymentSuccessHandler({ submissionId, orderId }: PaymentSuccessH
         const state = await fetchPaymentState()
         if (cancelledRef.current) return
         if (state === 'completed') {
-          trackPaymentCompleted(submissionId)
+          void trackPaymentCompleted(submissionId)
           setPhase('generating')
           return
         }
@@ -130,7 +139,7 @@ export function PaymentSuccessHandler({ submissionId, orderId }: PaymentSuccessH
           return
         }
         if (res.ok && data.success) {
-          trackPaymentCompleted(submissionId)
+          void trackPaymentCompleted(submissionId)
           setPhase('generating')
           return
         }
