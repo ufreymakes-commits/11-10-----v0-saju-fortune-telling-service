@@ -9,6 +9,13 @@ export const FREE_MODEL = 'google/gemini-3.5-flash-lite' // free 3-facts report 
 export function sectionsModel(): string {
   return (process.env.PAID_MODEL_OVERRIDE ?? '').trim() || PAID_MODEL
 }
+/**
+ * 구미호 답변(3문항·보너스 1문항·보정)과 2027 연간 스냅샷이 쓰는 모델. 환경변수 GUMIHO_MODEL_OVERRIDE 로 바꾼다.
+ * 예: anthropic/claude-sonnet-5-5. 비어 있으면 PAID_MODEL(Gemini). 변수를 지우면 바로 원래대로 돌아간다.
+ */
+export function gumihoModel(): string {
+  return (process.env.GUMIHO_MODEL_OVERRIDE ?? '').trim() || PAID_MODEL
+}
 /** Google(Gemini) 모델일 때만 thinkingConfig 를 보낸다. 다른 공급자는 옵션 없이 호출. */
 export const isGoogleModel = (model: string) => model.startsWith('google/')
 export function thinkingOptionsFor(model: string, thinkingConfig: Record<string, unknown>): any {

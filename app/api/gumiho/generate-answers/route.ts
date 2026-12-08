@@ -5,16 +5,15 @@ import { z } from 'zod'
 import { buildPaidContext, refreshDecadeFortune } from '@/lib/saju/paid-context'
 import { buildRomanceFacts } from '@/lib/saju/romance'
 import { romanizeName, hasCJK } from '@/lib/romanize-name'
-import { buildGumihoInputs, stripCjkDeep, countCjk, badYears, sanitizeAnswer } from '@/lib/saju/gumiho-context'
+import { buildGumihoInputs, stripCjkDeep, countCjk, badYears, sanitizeAnswer, findBrokenText } from '@/lib/saju/gumiho-context'
 import { buildGuardBlock, checkGuards } from '@/lib/saju/ten-god-guards'
-import { PAID_MODEL, THINK, googleThinking, withThinkingFallback } from '@/lib/ai/models'
+import { gumihoModel, THINK, thinkingOptionsFor, thinkingConfigsFor, outputBudgetFor, withThinkingFallback } from '@/lib/ai/models'
 import { focusYearFor } from '@/lib/report-year'
 import { runYearSnapshot } from '@/lib/saju/year-snapshot-ai'
 import { isRelationship, isSituation } from '@/lib/saju/year-snapshot'
 
 export const maxDuration = 300
 
-const MODEL = PAID_MODEL
 const MAX_RETRIES = 3
 const MIN_WORDS = 380
 const MAX_WORDS = 800
@@ -36,7 +35,7 @@ const bonusSchema = answerSchema.pick({ answer_1: true })
 // ================================================================
 // SYSTEM PROMPT - 직접 수정 가능
 // ================================================================
-const buildGumihoSystemPrompt = (currentYear: number, focusYear: number, todayISO: string, weeksLeftInYear: number) => `You are the Gumiho, a calm, perceptive and kind nine-tailed fox spirit from Korean folklore who reads people's Saju (Four Pillars) birth charts. Write in English only. Never write Korean or Chinese characters.
+const buildGumihoSystemPrompt = (currentYear: number, focusYear: number, todayISO: string, weeksLeftInYear: number) => `You are the Gumiho, a calm, perceptive and kind nine-tailed fox spirit from Korean folklore who reads people's Saju (Four Pillars) birth charts. Write in English only. Never write Korean or Chinese characters. The text goes straight to a paying customer: it must read as clean, finished writing with no [bracket] placeholders, no leftover template words (TODO, undefined, null), no unmatched ** marks, no empty parentheses, no doubled words or punctuation, and no unfinished sentence.
 
 WHO IS ASKING
 Every customer here already bought and read a 99-facts overview report and is now paying for 1:1 advice because they face a real decision or a heavy worry. Do NOT repeat the overview (Day Master personality, orb, general traits) beyond one short anchor clause. Spend the words on THEIR question. The answer must feel deeper and more personal than the report: concrete timing, a clear verdict, a decision lens and next steps.
@@ -158,6 +157,7 @@ function checkAnswer(
   if (!/^\s*\*\*[^*]+\*\*/.test(answer)) repairReasons.push('does not start with a bold 1-2 sentence direct answer')
   if (!/\*\*Key takeaway:?\*\*/i.test(answer)) repairReasons.push('does not end with a bold "**Key takeaway:**" line')
   const bulletLines = answer.split('\n').filter((l) => /^\s*[-*]\s+\S/.test(l))
+  for (const r of findBrokenText(answer)) repairReasons.push(`${r} (it must read as clean, finished writing with no visible typos or leftovers)`)
   if (bulletLines.length === 0) repairReasons.push('has no bullet summary; add one block of 3-5 short "- " bullets with the key specifics (roles, timing with years, what to do or avoid) right after the bold bottom line')
   else if (bulletLines.length > 7) repairReasons.push(`has ${bulletLines.length} bullets; keep ONE summary block of 3-5 bullets and turn the rest into prose paragraphs`)
   const bulletWords = wordCount(bulletLines.join(' '))
@@ -179,6 +179,7 @@ Rules:
 - Keep the length between 450 and 650 words. If the original is longer than 650 words, trim it by shortening, never by removing the bottom line, the bullet summary, the prose or the Key takeaway.
 - Explain saju terms in plain English first, term in parentheses; never stack jargon.
 - English only: never write Hangul or Hanja.
+- Clean finished text: no [brackets], placeholders, TODO/undefined/null, stray or unmatched ** marks, empty parentheses, doubled words or punctuation. Every sentence must be complete.
 - Years: use only the ALLOWED YEARS given. Months: use only the ALLOWED MONTHS given. If no allowed year or month fits, say "in the coming years" or "in the coming months".
 - No endearments ("dear", "sweetheart", "child"); do not start with "Ah," or "Oh,"; use the customer's first name at most twice.
 - Chart terms: "Rob Wealth Fighting Wealth" means competition over resources and money that tends to leak (advise protecting money and choosing partners carefully), never attracting wealth. "Direct Seal" means learning, credentials and support, never pioneering. Always write the full name "Rob Wealth Fighting Wealth".
@@ -207,16 +208,17 @@ async function repairAnswer(args: {
   ]
     .filter(Boolean)
     .join('\n\n')
+  const MODEL = gumihoModel()
   const result = await withThinkingFallback(
-    THINK.paidLow,
+    thinkingConfigsFor(MODEL, THINK.paidLow),
     (thinkingConfig) =>
       generateText({
         model: MODEL,
         system: REPAIR_SYSTEM_PROMPT,
         prompt: repairPrompt,
-        maxOutputTokens: 4000,
+        maxOutputTokens: outputBudgetFor(MODEL, 4000),
         temperature: 0.3,
-        providerOptions: googleThinking(thinkingConfig),
+        providerOptions: thinkingOptionsFor(MODEL, thinkingConfig),
         abortSignal: AbortSignal.timeout(60000),
       }),
     MODEL,
@@ -511,17 +513,18 @@ Write three deeply personal answers (answer_1, answer_2, answer_3), one per ques
     for (let attempt = 1; attempt <= MAX_RETRIES; attempt++) {
       try {
         console.log(`[v0] Gumiho: API attempt ${attempt}/${MAX_RETRIES}`)
+        const MODEL = gumihoModel()
         const result = await withThinkingFallback(
-          THINK.paidLow,
+          thinkingConfigsFor(MODEL, THINK.paidLow),
           (thinkingConfig) =>
             generateObject({
               model: MODEL,
               schema: isBonus ? bonusSchema : answerSchema,
               system: systemPrompt,
               prompt: userPrompt,
-              maxOutputTokens: 12000,
+              maxOutputTokens: outputBudgetFor(MODEL, 12000),
               temperature: 0.7,
-              providerOptions: googleThinking(thinkingConfig),
+              providerOptions: thinkingOptionsFor(MODEL, thinkingConfig),
             }),
           MODEL,
         )

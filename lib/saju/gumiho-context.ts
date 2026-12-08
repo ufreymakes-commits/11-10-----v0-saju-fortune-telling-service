@@ -124,7 +124,32 @@ export function badYears(text: string, allowed: number[], birthYear?: number) {
   const ok = new Set(allowed); if (birthYear) ok.add(birthYear)
   return [...new Set([...text.matchAll(/\b(19|20)\d{2}\b/g)].map((m) => Number(m[0])))].filter((y) => !ok.has(y) && y >= 2000 && y <= 2060)
 }
-export const sanitizeAnswer = (t: string) => t.replace(CJK, '').replace(/\(\s*\)/g, '').replace(/ {2,}/g, ' ').trim()
+/**
+ * 고객이 '실수/오류'로 볼 만한 흔적을 찾는다: 남은 [대괄호] 표시, TODO/undefined 류, 짝 안 맞는 **,
+ * 빈 괄호, 같은 단어 반복, 겹친 문장부호, 문장이 끝나지 않은 마지막 줄, 한글/한자.
+ */
+export function findBrokenText(text: string): string[] {
+  const out: string[] = []
+  if (!text) return out
+  if (/\[[^\]]{1,60}\]/.test(text.replace(/\[(\d+)\]/g, ''))) out.push('contains a leftover [bracket] marker or placeholder')
+  if (/\b(TODO|TBD|FIXME|lorem ipsum|undefined|null|NaN|N\/A)\b|\{\{|\}\}|<\/?[a-z][^>]*>/i.test(text)) out.push('contains a template or code leftover (TODO, undefined, null, NaN, {{ }}, HTML tag)')
+  if (((text.match(/\*\*/g) ?? []).length) % 2 === 1) out.push('has an unmatched ** bold marker')
+  if (/\(\s*\)|\[\s*\]/.test(text)) out.push('has empty brackets')
+  if (/\b([A-Za-z]{2,})\s+\1\b/i.test(text)) out.push('repeats the same word twice in a row')
+  if (/[,;:]\s*[,;:]|\.\s*\.(?!\.)|\s[,.;:!?](?=\s|$)/.test(text.replace(/\.\.\./g, '…'))) out.push('has stray or doubled punctuation')
+  if (countCjk(text) > 0) out.push('contains Korean or Chinese characters')
+  const last = text.trim().split('\n').filter((l) => l.trim()).pop() ?? ''
+  if (last && !/[.!?)"'”’*…:]$/.test(last.trim())) out.push('the last sentence looks unfinished')
+  return out
+}
+
+export const sanitizeAnswer = (t: string) =>
+  t
+    .replace(CJK, '')
+    .replace(/\(\s*\)|\[\s*\]/g, '')
+    .replace(/[ \t]+([,.;:!?])/g, '$1')
+    .replace(/ {2,}/g, ' ')
+    .trim()
 
 // ===================== v24: depth facts (monthly windows + career lean) =====================
 const STEMS10 = ['갑', '을', '병', '정', '무', '기', '경', '신', '임', '계']
