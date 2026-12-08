@@ -69,7 +69,7 @@ export function RecentActivityToast() {
       aria-live="polite"
       className={`pointer-events-none fixed bottom-4 left-3 z-40 transition-all duration-500 ${visible ? 'translate-y-0 opacity-100' : 'translate-y-2 opacity-0'}`}
     >
-      <div className="pointer-events-auto flex max-w-[250px] items-start gap-2 rounded-xl border border-[#c9b8ff]/60 bg-[#efe8ff]/80 px-3 py-2 text-[#2a2250] shadow-lg backdrop-blur-md">
+      <div className="pointer-events-auto flex max-w-[250px] items-start gap-2 rounded-xl border border-[#c9b8ff]/50 bg-[#efe8ff]/50 px-3 py-2 text-[#2a2250] shadow-lg backdrop-blur-md">
         <span className="text-base leading-none" aria-hidden>🦊</span>
         <div className="min-w-0 text-[12px] leading-snug">
           <p className="font-medium text-[#2a2250]">
