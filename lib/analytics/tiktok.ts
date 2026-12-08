@@ -21,6 +21,8 @@ export function isTikTokExcludedPath(pathname: string): boolean {
 }
 
 function onExcludedPage(): boolean {
+  // Vercel preview deployments (used for test payments) must never feed the real pixel.
+  if (process.env.NEXT_PUBLIC_VERCEL_ENV === 'preview') return true
   return typeof window !== 'undefined' && isTikTokExcludedPath(window.location.pathname)
 }
 

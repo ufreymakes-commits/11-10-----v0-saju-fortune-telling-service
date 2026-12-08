@@ -22,6 +22,11 @@ export function getPayPalConfig() {
   // Preferred mode from env (default to live when unset).
   let useSandbox = process.env.PAYPAL_MODE === 'sandbox'
 
+  // On a Vercel preview, asking for sandbox must never end up charging real money.
+  if (useSandbox && !hasSandbox && process.env.NEXT_PUBLIC_VERCEL_ENV === 'preview') {
+    throw new Error('PAYPAL_MODE=sandbox on a preview but the sandbox credentials are missing')
+  }
+
   // Fall back to the populated credential pair if the preferred one is empty.
   if (useSandbox && !hasSandbox && hasLive) {
     console.warn('[v0] PAYPAL_MODE=sandbox but sandbox credentials missing; falling back to live credentials')
