@@ -151,12 +151,6 @@ export function ReviewPopup({ submissionId }: { submissionId: string }) {
               placeholder="What stood out? What felt accurate? (optional)"
               className="mt-3 w-full resize-none rounded-xl border border-[#d9ccff] bg-white p-3 text-[14px] text-[#2a2250] placeholder:text-[#a79fcc] focus:border-[#5b36c9] focus:outline-none"
             />
-
-            {rating >= 4 && (
-              <p className="mt-2 text-center text-[12.5px] text-[#5b36c9]">
-                🎁 4-5 stars unlock your personal friend code ($5 off for your friends).
-              </p>
-            )}
             {error && <p className="mt-2 text-center text-[13px] text-[#c0392b]" role="alert">{error}</p>}
 
             <button
