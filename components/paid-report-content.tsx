@@ -446,19 +446,37 @@ export function PaidReportContent({ submission, paidReport: initialPaidReport, h
                   <span className="text-[10px] text-muted-foreground">Shop at Sajume Shopify</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className="text-xs text-muted-foreground line-through">$50</span>
-                  <span className="text-sm font-bold text-foreground">$38</span>
+                  {isDeluxe ? (
+                    <span className="text-sm font-bold text-foreground">Already paid ✓</span>
+                  ) : (
+                    <>
+                      <span className="text-xs text-muted-foreground line-through">$50</span>
+                      <span className="text-sm font-bold text-foreground">$38</span>
+                    </>
+                  )}
                 </div>
               </div>
-              <a
-                href="https://sajume.com/products/personal-luck-bracelet"
-                target="_blank"
-                rel="noopener noreferrer"
-                style={{ backgroundColor: '#95BF47' }}
-                className="w-full py-2 text-xs font-semibold rounded-lg transition-opacity hover:opacity-90 text-white text-center block"
-              >
-                Shop Now
-              </a>
+              {isDeluxe ? (
+                // Ultimate buyers already own the bracelet: this button reopens the coupon memo instead of the shop.
+                <button
+                  type="button"
+                  onClick={() => window.dispatchEvent(new Event('open-bracelet-coupon'))}
+                  style={{ backgroundColor: '#95BF47' }}
+                  className="w-full py-2 text-xs font-semibold rounded-lg transition-opacity hover:opacity-90 text-white text-center block"
+                >
+                  Already paid ✓
+                </button>
+              ) : (
+                <a
+                  href="https://sajume.com/products/personal-luck-bracelet"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{ backgroundColor: '#95BF47' }}
+                  className="w-full py-2 text-xs font-semibold rounded-lg transition-opacity hover:opacity-90 text-white text-center block"
+                >
+                  Shop Now
+                </a>
+              )}
             </div>
           </div>
 

@@ -131,6 +131,13 @@ export function BraceletCoupon({ submissionId, element }: { submissionId: string
     anim.onfinish = () => setOpen(false)
   }
 
+  // The "Already paid" button on the bracelet card reopens this popup.
+  useEffect(() => {
+    const onOpen = () => void show()
+    window.addEventListener('open-bracelet-coupon', onOpen)
+    return () => window.removeEventListener('open-bracelet-coupon', onOpen)
+  }, [show])
+
   // Fetch the coupon as soon as the report is ready (this also issues it), then show the popup the first time the
   // reader scrolls to the first section ("The Red Tail").
   useEffect(() => {
