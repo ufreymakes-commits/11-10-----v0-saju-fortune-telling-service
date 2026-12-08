@@ -6,8 +6,8 @@ import { X } from 'lucide-react'
 type Item = { name: string; at: string }
 
 const SHOW_MS = 5000
-const GAP_MS = 6000
-const MIN_ITEMS = 3
+const GAP_MS = 3000
+const MIN_ITEMS = 1
 
 function ago(iso: string): string {
   const mins = Math.max(1, Math.round((Date.now() - new Date(iso).getTime()) / 60000))
@@ -53,7 +53,7 @@ export function RecentActivityToast() {
       t1 = setTimeout(() => setVisible(false), SHOW_MS)
       t2 = setTimeout(() => cycle(i + 1), SHOW_MS + GAP_MS)
     }
-    const start = setTimeout(() => cycle(0), 4000)
+    const start = setTimeout(() => cycle(0), 3000)
     return () => {
       clearTimeout(start)
       clearTimeout(t1)
@@ -69,13 +69,13 @@ export function RecentActivityToast() {
       aria-live="polite"
       className={`pointer-events-none fixed bottom-4 left-3 z-40 transition-all duration-500 ${visible ? 'translate-y-0 opacity-100' : 'translate-y-2 opacity-0'}`}
     >
-      <div className="pointer-events-auto flex max-w-[250px] items-start gap-2 rounded-xl border border-white/15 bg-[#14122b]/70 px-3 py-2 text-white shadow-lg backdrop-blur-md">
+      <div className="pointer-events-auto flex max-w-[250px] items-start gap-2 rounded-xl border border-[#c9b8ff]/60 bg-[#efe8ff]/80 px-3 py-2 text-[#2a2250] shadow-lg backdrop-blur-md">
         <span className="text-base leading-none" aria-hidden>🦊</span>
         <div className="min-w-0 text-[12px] leading-snug">
-          <p className="font-medium text-white/90">
-            <b>{item.name}</b> just received their free report!
+          <p className="font-medium text-[#2a2250]">
+            <b>{item.name}</b> just received their report!
           </p>
-          <p className="mt-0.5 text-[10.5px] text-white/55">{ago(item.at)}</p>
+          <p className="mt-0.5 text-[10.5px] text-[#6f64a3]">{ago(item.at)}</p>
         </div>
         <button
           type="button"
@@ -86,7 +86,7 @@ export function RecentActivityToast() {
               sessionStorage.setItem('recent-toast-closed', '1')
             } catch {}
           }}
-          className="-mr-1 -mt-0.5 rounded p-0.5 text-white/40 hover:text-white/80"
+          className="-mr-1 -mt-0.5 rounded p-0.5 text-[#8a82b3] hover:text-[#2a2250]"
         >
           <X className="h-3 w-3" />
         </button>
