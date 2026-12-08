@@ -112,7 +112,7 @@ export function ReviewPopup({ submissionId }: { submissionId: string }) {
 
         {!result ? (
           <div className="px-6 pb-5 pt-8">
-            <DialogTitle className="text-center text-xl font-bold text-[#2a2250]">How was your report this time?</DialogTitle>
+            <DialogTitle className="text-center text-xl font-bold text-[#2a2250]">How was your Sajume report experience?</DialogTitle>
             <DialogDescription className="mt-1 text-center text-[13px] text-[#6b5fa8]">
               Tap the stars, then tell us what you think.
             </DialogDescription>
