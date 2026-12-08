@@ -190,6 +190,8 @@ export function ReviewPopup({ submissionId }: { submissionId: string }) {
                 </p>
                 <p className="mt-2 text-[12px] leading-snug text-[#8a82b3]">
                   Friends enter it under &quot;Have a coupon code?&quot; at checkout. We also emailed this code to you.
+                  <br />
+                  Every time a friend uses your code, we&apos;ll email you so you can use your free question right away!
                 </p>
               </>
             ) : (
