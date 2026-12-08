@@ -4,9 +4,9 @@ import { z } from 'zod'
 import { createAdminClient } from '@/lib/supabase/server'
 import { buildPaidContext, refreshDecadeFortune } from '@/lib/saju/paid-context'
 import { buildRomanceFacts } from '@/lib/saju/romance'
-import { buildEnglishChart, sanitizeAnswer, stripCjkDeep } from '@/lib/saju/gumiho-context'
+import { buildEnglishChart, sanitizeAnswer, stripCjkDeep, findBrokenText } from '@/lib/saju/gumiho-context'
 import { romanizeName, hasCJK } from '@/lib/romanize-name'
-import { PAID_MODEL, THINK, googleThinking, withThinkingFallback } from '@/lib/ai/models'
+import { gumihoModel, THINK, thinkingOptionsFor, thinkingConfigsFor, outputBudgetFor, withThinkingFallback } from '@/lib/ai/models'
 import { focusYearFor } from '@/lib/report-year'
 import { buildYearSnapshotFacts } from '@/lib/saju/year-snapshot'
 
@@ -136,23 +136,36 @@ ${JSON.stringify(facts.months)}
 
 Write the Year Snapshot.`
 
+    const MODEL = gumihoModel()
+    const strings = (v: unknown): string[] =>
+      typeof v === 'string' ? [v] : Array.isArray(v) ? v.flatMap(strings) : v && typeof v === 'object' ? Object.values(v).flatMap(strings) : []
     let text: YearSnapshotText | null = null
-    for (let attempt = 1; attempt <= 2 && !text; attempt++) {
+    let lastProblems: string[] = []
+    for (let attempt = 1; attempt <= 3 && !text; attempt++) {
       try {
         const result = await withThinkingFallback(
-          THINK.paidLow,
+          thinkingConfigsFor(MODEL, THINK.paidLow),
           (thinkingConfig) =>
             generateObject({
-              model: PAID_MODEL,
+              model: MODEL,
               schema: snapshotSchema,
               system: SYSTEM,
-              prompt,
-              maxOutputTokens: 8000,
+              prompt: lastProblems.length
+                ? `${prompt}\n\nFIX THESE PROBLEMS FROM YOUR LAST DRAFT (rewrite the whole snapshot cleanly): ${lastProblems.join('; ')}`
+                : prompt,
+              maxOutputTokens: outputBudgetFor(MODEL, 8000),
               temperature: 0.8,
-              providerOptions: googleThinking(thinkingConfig),
+              providerOptions: thinkingOptionsFor(MODEL, thinkingConfig),
             }),
-          PAID_MODEL,
+          MODEL,
         )
+        const cleaned = deepSanitize(result.object, focusYear)
+        const problems = [...new Set(strings(cleaned).flatMap((x) => findBrokenText(x).filter((r) => !r.includes('unfinished'))))]
+        if (problems.length && attempt < 3) {
+          lastProblems = problems
+          console.warn(`[v0] Year snapshot attempt ${attempt} looks broken, retrying: ${problems.join('; ')}`)
+          continue
+        }
         text = result.object
       } catch (e) {
         console.error(`[v0] Year snapshot attempt ${attempt} error:`, e instanceof Error ? e.message : e)
