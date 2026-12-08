@@ -31,8 +31,8 @@ export default function AskGumihoPage() {
   const [question3, setQuestion3] = useState('')
   const [situation, setSituation] = useState('')
   const [relationship, setRelationship] = useState('')
-  // Add-on buyers also pick their situation and relationship status for the Year Snapshot.
-  const profileMissing = hasBundle && (!situation || !relationship)
+  // Everyone picks their situation and relationship status: the answers use them (and the 2027 Snapshot for add-on buyers).
+  const profileMissing = !situation || !relationship
 
   useEffect(() => {
     async function fetchData() {
@@ -105,7 +105,8 @@ export default function AskGumihoPage() {
           question1: question1.trim(),
           question2: question2.trim(),
           question3: question3.trim(),
-          ...(hasBundle ? { currentSituation: situation, relationshipStatus: relationship } : {}),
+          currentSituation: situation,
+          relationshipStatus: relationship,
         })
       })
 
@@ -248,10 +249,12 @@ export default function AskGumihoPage() {
               <p className="text-xs text-muted-foreground mt-1 text-right">{question3.length}/500</p>
             </div>
 
-            {hasBundle && (
+            {(
               <div className="bg-card border border-border rounded-xl p-4 space-y-4">
                 <p className="text-xs text-muted-foreground">
-                  For your 2027 Snapshot, tell the Gumiho a little about where you are now.
+                  {hasBundle
+                    ? 'For your answers and your 2027 Snapshot, tell the Gumiho a little about where you are now.'
+                    : 'To make the answers fit your life, tell the Gumiho a little about where you are now.'}
                 </p>
                 {[
                   { label: 'Your current situation', options: SITUATION_OPTIONS, value: situation, set: setSituation },

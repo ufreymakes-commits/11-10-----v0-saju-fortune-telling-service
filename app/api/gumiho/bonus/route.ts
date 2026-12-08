@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/server'
 import { BONUS_PREFIX, getBonusCredits } from '@/lib/referral-credits'
+import { isRelationship, isSituation } from '@/lib/saju/year-snapshot'
 
 // Free Gumiho questions earned through friend codes (see lib/referral-credits.ts).
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -20,8 +21,12 @@ export async function POST(req: NextRequest) {
     const body = await req.json().catch(() => ({}))
     const submissionId = typeof body.submissionId === 'string' ? body.submissionId : ''
     const question = typeof body.question === 'string' ? stripControlChars(body.question) : ''
+    const { currentSituation, relationshipStatus } = body
     if (!UUID.test(submissionId)) return NextResponse.json({ error: 'Invalid request' }, { status: 400 })
     if (!question) return NextResponse.json({ error: 'Please write your question.' }, { status: 400 })
+    if (!isSituation(currentSituation) || !isRelationship(relationshipStatus)) {
+      return NextResponse.json({ error: 'Please choose your current situation and relationship status.' }, { status: 400 })
+    }
     if (question.length > MAX_QUESTION_LENGTH) {
       return NextResponse.json({ error: `Please keep your question under ${MAX_QUESTION_LENGTH} characters.` }, { status: 400 })
     }
@@ -46,7 +51,14 @@ export async function POST(req: NextRequest) {
     // A bonus question is a normal Gumiho row with only question 1 filled (2 and 3 stay empty).
     const { data: row, error: qError } = await admin
       .from('gumiho_questions')
-      .insert({ submission_id: submissionId, question_1: question, question_2: '', question_3: '' })
+      .insert({
+        submission_id: submissionId,
+        question_1: question,
+        question_2: '',
+        question_3: '',
+        current_situation: currentSituation,
+        relationship_status: relationshipStatus,
+      })
       .select('id')
       .single()
     if (qError || !row) {

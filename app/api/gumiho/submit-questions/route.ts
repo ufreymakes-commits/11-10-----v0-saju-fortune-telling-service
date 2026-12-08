@@ -100,6 +100,10 @@ export async function POST(request: Request) {
         question_1: questions[0],
         question_2: questions[1],
         question_3: questions[2],
+        // Asked for every buyer now; the answers use them (older pages that do not send them still work).
+        ...(isSituation(currentSituation) && isRelationship(relationshipStatus)
+          ? { current_situation: currentSituation, relationship_status: relationshipStatus }
+          : {}),
       })
       .select('id')
       .single()

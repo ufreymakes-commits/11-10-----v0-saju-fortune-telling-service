@@ -6,6 +6,8 @@ import Link from 'next/link'
 import { Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
+import { createClient } from '@/lib/supabase/client'
+import { RELATIONSHIP_OPTIONS, SITUATION_OPTIONS } from '@/lib/saju/year-snapshot'
 
 type Credits = { code: string | null; earned: number; used: number; balance: number }
 
@@ -20,6 +22,20 @@ export default function BonusQuestionPage() {
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [copied, setCopied] = useState(false)
+  const [situation, setSituation] = useState('')
+  const [relationship, setRelationship] = useState('')
+  const [person, setPerson] = useState<{ name: string; birth_date: string; birth_time: string | null; birth_country: string } | null>(null)
+
+  useEffect(() => {
+    createClient()
+      .from('submissions')
+      .select('name, birth_date, birth_time, birth_country')
+      .eq('id', submissionId)
+      .single()
+      .then(({ data }) => {
+        if (data) setPerson(data)
+      })
+  }, [submissionId])
 
   useEffect(() => {
     fetch(`/api/gumiho/bonus?submissionId=${encodeURIComponent(submissionId)}`)
@@ -35,7 +51,7 @@ export default function BonusQuestionPage() {
       const res = await fetch('/api/gumiho/bonus', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ submissionId, question: question.trim() }),
+        body: JSON.stringify({ submissionId, question: question.trim(), currentSituation: situation, relationshipStatus: relationship }),
       })
       const data = await res.json()
       if (!res.ok || !data.success) {
@@ -92,6 +108,19 @@ export default function BonusQuestionPage() {
 
             {credits.balance > 0 ? (
               <>
+                {person && (
+                  <div className="bg-card border border-border rounded-xl p-4 mb-4">
+                    <p className="text-xs text-muted-foreground mb-2 text-center">Is this your birth info?</p>
+                    <div className="text-center">
+                      <p className="font-semibold text-foreground">{person.name}</p>
+                      <p className="text-sm text-muted-foreground">
+                        {person.birth_date}
+                        {person.birth_time && `, ${person.birth_time}`}
+                        {person.birth_country && `, ${person.birth_country}`}
+                      </p>
+                    </div>
+                  </div>
+                )}
                 <label className="text-sm text-muted-foreground mb-1 block">Your question</label>
                 <Textarea
                   placeholder="The more specific your question, the sharper the Gumiho's answer"
@@ -101,10 +130,40 @@ export default function BonusQuestionPage() {
                   maxLength={300}
                 />
                 <p className="text-xs text-muted-foreground mt-1 text-right">{question.length}/300</p>
+                <div className="bg-card border border-border rounded-xl p-4 space-y-4 mt-4">
+                  <p className="text-xs text-muted-foreground">To make the answer fit your life, tell the Gumiho a little about where you are now.</p>
+                  {[
+                    { label: 'Your current situation', options: SITUATION_OPTIONS, value: situation, set: setSituation },
+                    { label: 'Relationship status', options: RELATIONSHIP_OPTIONS, value: relationship, set: setRelationship },
+                  ].map((group) => (
+                    <div key={group.label} role="radiogroup" aria-label={group.label}>
+                      <p className="text-sm text-muted-foreground mb-2">{group.label}</p>
+                      <div className="flex flex-wrap gap-2">
+                        {group.options.map((opt) => {
+                          const selected = group.value === opt
+                          return (
+                            <button
+                              key={opt}
+                              type="button"
+                              role="radio"
+                              aria-checked={selected}
+                              onClick={() => group.set(opt)}
+                              className={`rounded-full border px-3 py-1.5 text-sm transition-colors ${
+                                selected ? 'border-primary bg-primary/10 text-foreground' : 'border-border text-muted-foreground hover:border-primary/50'
+                              }`}
+                            >
+                              {opt}
+                            </button>
+                          )
+                        })}
+                      </div>
+                    </div>
+                  ))}
+                </div>
                 {error && <p className="text-destructive text-sm text-center my-3">{error}</p>}
                 <Button
                   onClick={submit}
-                  disabled={submitting || !question.trim()}
+                  disabled={submitting || !question.trim() || !situation || !relationship}
                   className="w-full h-12 mt-3 bg-primary text-primary-foreground font-semibold"
                 >
                   {submitting ? (
