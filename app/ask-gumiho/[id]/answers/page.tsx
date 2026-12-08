@@ -263,7 +263,7 @@ function AnswersContent() {
         ) : null}
 
         {/* Asked once the Gumiho answers (and the Snapshot) have been read. A free bonus question (no question 2) never asks. */}
-        {data.question_2 && snapshotStatus !== 'generating' && <ReviewPopup submissionId={submissionId} />}
+        {data.question_2 && snapshotStatus !== 'generating' && <ReviewPopup submissionId={submissionId} endElementId={snapshotStatus === 'done' && snapshot ? 'year-snapshot' : undefined} />}
 
         {/* Back to Report Button */}
         <div className="mt-8 text-center">

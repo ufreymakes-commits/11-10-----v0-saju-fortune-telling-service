@@ -11,7 +11,7 @@ const LABELS = ['', 'Not good', 'Could be better', 'It was okay', 'Really good',
 
 type Result = { rating: number; code: string | null }
 
-export function ReviewPopup({ submissionId }: { submissionId: string }) {
+export function ReviewPopup({ submissionId, endElementId }: { submissionId: string; endElementId?: string }) {
   const seenKey = `review-popup-seen:${submissionId}`
   const [armed, setArmed] = useState(false)
   const [open, setOpen] = useState(false)
@@ -47,9 +47,15 @@ export function ReviewPopup({ submissionId }: { submissionId: string }) {
     if (!armed) return
     const onScroll = () => {
       if (shownRef.current) return
-      const scrollable = document.documentElement.scrollHeight - window.innerHeight
-      if (scrollable <= 0) return
-      if (window.scrollY / scrollable < SCROLL_TRIGGER) return
+      const endEl = endElementId ? document.getElementById(endElementId) : null
+      if (endEl) {
+        // Wait until the reader has scrolled to (almost) the end of this element.
+        if (endEl.getBoundingClientRect().bottom > window.innerHeight + 80) return
+      } else {
+        const scrollable = document.documentElement.scrollHeight - window.innerHeight
+        if (scrollable <= 0) return
+        if (window.scrollY / scrollable < SCROLL_TRIGGER) return
+      }
       shownRef.current = true
       try {
         localStorage.setItem(seenKey, '1')
@@ -61,7 +67,7 @@ export function ReviewPopup({ submissionId }: { submissionId: string }) {
     }
     window.addEventListener('scroll', onScroll, { passive: true })
     return () => window.removeEventListener('scroll', onScroll)
-  }, [armed, seenKey])
+  }, [armed, seenKey, endElementId])
 
   const submit = async () => {
     if (rating < 1) {
@@ -171,7 +177,9 @@ export function ReviewPopup({ submissionId }: { submissionId: string }) {
             {result.code ? (
               <>
                 <DialogDescription className="mt-2 text-[14px] leading-relaxed text-[#4a4375]">
-                  <b>Do you have a friend who might need Sajume?</b> Share your personal code:
+                  <b>Do you have a friend who might need Sajume?</b>
+                  <br />
+                  Share your personal code:
                 </DialogDescription>
                 <div className="mt-4 flex items-center justify-between gap-3 rounded-xl border-2 border-dashed border-[#b9a6ff] bg-white px-4 py-3">
                   <span className="select-all font-mono text-[18px] font-bold tracking-wider text-[#2a2250]">{result.code}</span>
@@ -186,13 +194,28 @@ export function ReviewPopup({ submissionId }: { submissionId: string }) {
                 <p className="mt-4 text-[14px] leading-relaxed text-[#2a2250]">
                   Your friend gets <b className="text-[#5b36c9]">$5 off instantly</b> with this code.
                   <br />
-                  Every time a friend completes an order, you earn <b className="text-[#5b36c9]">1 free Gumiho 1:1 question</b>. 🦊
-                </p>
-                <p className="mt-2 text-[12px] leading-snug text-[#8a82b3]">
-                  Friends enter it under &quot;Have a coupon code?&quot; at checkout. We also emailed this code to you.
+                  Every time a friend completes an order,
                   <br />
-                  Every time a friend uses your code, we&apos;ll email you so you can use your free question right away!
+                  you earn <b className="text-[#5b36c9]">1 free Gumiho 1:1 question</b>. 🦊
                 </p>
+                <ul className="mt-3 space-y-1 text-left text-[12px] leading-snug text-[#8a82b3]">
+                  <li className="flex gap-1.5">
+                    <span aria-hidden>·</span>
+                    <span>Friends enter it under &quot;Have a coupon code?&quot; at checkout.</span>
+                  </li>
+                  <li className="flex gap-1.5">
+                    <span aria-hidden>·</span>
+                    <span>We also emailed this code to you.</span>
+                  </li>
+                  <li className="flex gap-1.5">
+                    <span aria-hidden>·</span>
+                    <span>
+                      Every time a friend uses your code,
+                      <br />
+                      we&apos;ll email you so you can use your free question right away!
+                    </span>
+                  </li>
+                </ul>
               </>
             ) : (
               <DialogDescription className="mt-2 text-[14px] leading-relaxed text-[#4a4375]">
