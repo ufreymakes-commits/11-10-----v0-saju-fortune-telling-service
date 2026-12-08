@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { REFERRAL_PERCENT } from '@/lib/payments/prices'
+import { REFERRAL_OFF_CENTS } from '@/lib/payments/prices'
 
 // Friend codes are given to 4-5 star reviewers (see /api/reviews). Server-only: uses the service-role client.
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789' // no 0/O/1/I
@@ -17,7 +17,7 @@ export function normalizeReferralCode(raw: unknown): string | null {
 }
 
 export type ReferralCheck =
-  | { ok: true; code: string; percent: number }
+  | { ok: true; code: string; offCents: number }
   | { ok: false; reason: 'invalid' | 'own' }
 
 // A code works for a friend's checkout, never for the reviewer's own report (same submission or same email).
@@ -44,5 +44,5 @@ export async function resolveReferral(
   const buyerEmail = email(buyerSubmissionId)
   if (buyerEmail && buyerEmail === email(ownerId)) return { ok: false, reason: 'own' }
 
-  return { ok: true, code, percent: REFERRAL_PERCENT }
+  return { ok: true, code, offCents: REFERRAL_OFF_CENTS }
 }

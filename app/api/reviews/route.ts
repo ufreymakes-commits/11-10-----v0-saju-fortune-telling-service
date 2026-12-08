@@ -1,12 +1,11 @@
 import { NextRequest, NextResponse, after } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/server'
-import { REFERRAL_PERCENT } from '@/lib/payments/prices'
 import { generateReferralCode } from '@/lib/referral'
 import { sendEmail } from '@/lib/email/send'
 import { escapeHtml, greetingName } from '@/lib/email/payment-confirmation'
 
 // In-report review popup. One review per paid report. 4-5 stars also unlock a personal friend code
-// (friends who enter it at checkout get 30% off, see lib/referral.ts).
+// (friends who enter it at checkout get $5 off; each friend who pays earns the reviewer 1 free Gumiho question, see lib/referral.ts).
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const MAX_TEXT = 1500
 
@@ -34,8 +33,7 @@ export async function GET(req: NextRequest) {
   return NextResponse.json({
     reviewed: true,
     rating: data.rating,
-    code: data.referral_code ?? null,
-    percent: data.referral_code ? REFERRAL_PERCENT : null,
+    code: data.referral_code ?? null
   })
 }
 
@@ -65,8 +63,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({
         success: true,
         rating: existing.rating,
-        code: existing.referral_code ?? null,
-        percent: existing.referral_code ? REFERRAL_PERCENT : null,
+        code: existing.referral_code ?? null
       })
     }
 
@@ -93,16 +90,22 @@ export async function POST(req: NextRequest) {
             try {
               await sendEmail({
                 to,
-                subject: 'Your Sajume friend code: 30% off for your friends',
-                html: `<p>Hi ${name},</p><p>Thank you for your review! Here is your personal friend code:</p><p style="font-size:20px;letter-spacing:1px"><b>${code}</b></p><p>When a friend enters it at checkout, they instantly get ${REFERRAL_PERCENT}% off the Essential or Package report. Share it anywhere you like.</p><p>Need help? Reply to this email.</p>`,
-                text: `Thank you for your review! Your personal friend code: ${code}\n\nWhen a friend enters it at checkout, they instantly get ${REFERRAL_PERCENT}% off the Essential or Package report. Share it anywhere you like.\n\nNeed help? Reply to this email.`,
+                subject: 'Your Sajume friend code: $5 off for your friends',
+                html: `<p>Hi ${name},</p><p>Thank you so much for your review! Do you have a friend who might need Sajume?</p><p>Your personal friend code:</p><p style="font-size:20px;letter-spacing:1px"><b>${code}</b></p><p>Your friend gets <b>$5 off</b> instantly when they enter it at checkout. And every time a friend completes an order with your code, you earn <b>1 free Gumiho 1:1 question</b>. We will email you each time.</p><p>Need help? Reply to this email.</p>`,
+                text: `Thank you so much for your review! Do you have a friend who might need Sajume?
+
+Your personal friend code: ${code}
+
+Your friend gets $5 off instantly when they enter it at checkout. Every time a friend completes an order with your code, you earn 1 free Gumiho 1:1 question. We will email you each time.
+
+Need help? Reply to this email.`,
               })
             } catch {
               // email is a backup only
             }
           })
         }
-        return NextResponse.json({ success: true, rating, code, percent: code ? REFERRAL_PERCENT : null })
+        return NextResponse.json({ success: true, rating, code })
       }
       if (error.code === '23505') {
         // unique violation: either the code clashed (retry) or a double submit won the race (return theirs)
@@ -115,8 +118,7 @@ export async function POST(req: NextRequest) {
           return NextResponse.json({
             success: true,
             rating: raced.rating,
-            code: raced.referral_code ?? null,
-            percent: raced.referral_code ? REFERRAL_PERCENT : null,
+            code: raced.referral_code ?? null
           })
         }
         continue

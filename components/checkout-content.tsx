@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { DELUXE_ENABLED, OFFER_TIERS, discountedPriceUsd, referralApplies, type OfferTier } from '@/lib/payments/prices'
+import { DELUXE_ENABLED, OFFER_TIERS, discountedPriceUsd, type OfferTier } from '@/lib/payments/prices'
 import { DEADLINE_MS } from '@/components/price-countdown'
 import { shippingWindowLabel } from '@/lib/payments/shipping-window'
 import styles from './checkout-content.module.css'
@@ -110,12 +110,12 @@ export function CheckoutContent({ submissionId, embedded = false, onClose, via, 
   useEffect(() => setShipLabel(shippingWindowLabel()), [])
   // True when this buyer already tried to pay in this tab and is back here without a finished payment.
   const [showRetry, setShowRetry] = useState(false)
-  // Friend code (30% off Essential / Package). The server re-checks it and computes the real charge.
-  const [referral, setReferral] = useState<{ code: string; percent: number } | null>(null)
+  // Friend code ($5 off). The server re-checks it and computes the real charge.
+  const [referral, setReferral] = useState<{ code: string; offCents: number } | null>(null)
   const activeTier: OfferTier = tier
-  const referralActive = Boolean(referral) && referralApplies(activeTier)
+  const referralActive = Boolean(referral)
   const fullPrice = OFFER_TIERS[activeTier].price
-  const payPrice = referralActive ? discountedPriceUsd(fullPrice, referral!.percent) : fullPrice
+  const payPrice = referralActive ? discountedPriceUsd(fullPrice, referral!.offCents) : fullPrice
   const totalLabel = `$${payPrice}`
 
   const handleCouponSubmit = async () => {
@@ -135,7 +135,7 @@ export function CheckoutContent({ submissionId, embedded = false, onClose, via, 
         return
       }
       if (data.referral) {
-        setReferral({ code: data.referral.code, percent: data.referral.percent })
+        setReferral({ code: data.referral.code, offCents: data.referral.offCents })
         setCouponCode('')
         setCouponLoading(false)
         return
@@ -370,9 +370,7 @@ export function CheckoutContent({ submissionId, embedded = false, onClose, via, 
         {referral && (
           <div className={styles.refok}>
             <span>
-              {referralActive
-                ? <>🎁 Friend code <b>{referral.code}</b> applied: {referral.percent}% off</>
-                : <>Friend code <b>{referral.code}</b> works on the Essential and Package offers.</>}
+              🎁 Friend code <b>{referral.code}</b> applied: ${(referral.offCents / 100).toFixed(0)} off
             </span>
             <button type="button" onClick={() => setReferral(null)}>Remove</button>
           </div>

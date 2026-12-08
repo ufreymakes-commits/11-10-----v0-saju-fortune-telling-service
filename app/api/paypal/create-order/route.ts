@@ -3,7 +3,7 @@ import { getPayPalConfig } from '@/lib/paypal'
 import { createAdminClient, createClient } from '@/lib/supabase/server'
 import { expectedTotalUsd, getPayPalAccessToken, settlePayment } from '@/lib/payments/paypal-orders'
 import { enqueueCheckoutAbandonByOrder, runInBackground } from '@/lib/email/queue'
-import { DELUXE_ENABLED, OFFER_TIERS, isOfferTier, referralApplies, type OfferTier } from '@/lib/payments/prices'
+import { DELUXE_ENABLED, OFFER_TIERS, isOfferTier, type OfferTier } from '@/lib/payments/prices'
 import { resolveReferral } from '@/lib/referral'
 
 function getBaseUrl(request: Request): string {
@@ -50,12 +50,9 @@ export async function POST(request: Request) {
     const supabase = await createClient()
     const admin = createAdminClient()
 
-    // Friend code (30% off Essential / Package). The percent is decided here from the code, never taken from the browser.
-    let referral: { code: string; percent: number } | null = null
+    // Friend code ($5 off). The percent is decided here from the code, never taken from the browser.
+    let referral: { code: string; offCents: number } | null = null
     if (typeof referralCode === 'string' && referralCode.trim()) {
-      if (!offerTier || !referralApplies(offerTier)) {
-        return NextResponse.json({ error: 'This friend code works on the Essential and Package offers.' }, { status: 400 })
-      }
       const check = await resolveReferral(admin, referralCode, submissionId)
       if (!check.ok) {
         return NextResponse.json(
@@ -63,9 +60,9 @@ export async function POST(request: Request) {
           { status: 400 },
         )
       }
-      referral = { code: check.code, percent: check.percent }
+      referral = { code: check.code, offCents: check.offCents }
     }
-    const totalUsd = expectedTotalUsd(gumihoAddon, offerTier, referral?.percent)
+    const totalUsd = expectedTotalUsd(gumihoAddon, offerTier, referral?.offCents)
 
     const { data: submission, error: fetchError } = await supabase
       .from('submissions')
@@ -162,7 +159,7 @@ export async function POST(request: Request) {
       gumiho_addon: gumihoAddon,
       offer_tier: offerTier,
       // Only written for friend-code orders, so a normal order never touches the new columns.
-      ...(referral ? { referral_code: referral.code, discount_percent: referral.percent } : {}),
+      ...(referral ? { referral_code: referral.code, discount_cents: referral.offCents } : {}),
       utm_source: submission.utm_source,
       utm_medium: submission.utm_medium,
       utm_campaign: submission.utm_campaign,

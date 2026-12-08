@@ -21,7 +21,7 @@ export async function POST(req: NextRequest) {
     // Not the master code: it may be a friend code (30% off). Nothing is charged here; the checkout sends it to create-order.
     const referral = await resolveReferral(supabase, code, submissionId)
     if (referral.ok) {
-      return NextResponse.json({ success: true, referral: { code: referral.code, percent: referral.percent } })
+      return NextResponse.json({ success: true, referral: { code: referral.code, offCents: referral.offCents } })
     }
     const error = referral.reason === 'own' ? 'You cannot use your own friend code.' : 'Invalid coupon code'
     return NextResponse.json({ success: false, error }, { status: 400 })

@@ -5,11 +5,11 @@ import { StarIcon, XIcon } from 'lucide-react'
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 
 // Paid report: when the reader scrolls to the bottom (where the offers start), ask how the report was.
-// 4-5 stars also earn a personal friend code (friends get 30% off at checkout).
+// 4-5 stars also earn a personal friend code (friends get $5 off; each paying friend earns the reviewer a free Gumiho question).
 const SCROLL_TRIGGER = 0.85
 const LABELS = ['', 'Not good', 'Could be better', 'It was okay', 'Really good', 'Loved it!']
 
-type Result = { rating: number; code: string | null; percent: number | null }
+type Result = { rating: number; code: string | null }
 
 export function ReviewPopup({ submissionId }: { submissionId: string }) {
   const seenKey = `review-popup-seen:${submissionId}`
@@ -78,7 +78,7 @@ export function ReviewPopup({ submissionId }: { submissionId: string }) {
       })
       const data = await res.json()
       if (!res.ok || !data.success) throw new Error(data?.error || 'Something went wrong. Please try again.')
-      setResult({ rating: data.rating, code: data.code ?? null, percent: data.percent ?? null })
+      setResult({ rating: data.rating, code: data.code ?? null })
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Something went wrong. Please try again.')
     } finally {
@@ -154,7 +154,7 @@ export function ReviewPopup({ submissionId }: { submissionId: string }) {
 
             {rating >= 4 && (
               <p className="mt-2 text-center text-[12.5px] text-[#5b36c9]">
-                🎁 4-5 stars unlock your personal friend code: 30% off for your friends.
+                🎁 4-5 stars unlock your personal friend code ($5 off for your friends).
               </p>
             )}
             {error && <p className="mt-2 text-center text-[13px] text-[#c0392b]" role="alert">{error}</p>}
@@ -173,11 +173,11 @@ export function ReviewPopup({ submissionId }: { submissionId: string }) {
           </div>
         ) : (
           <div className="px-6 pb-6 pt-8 text-center">
-            <DialogTitle className="text-xl font-bold text-[#2a2250]">Thank you! 💜</DialogTitle>
+            <DialogTitle className="text-xl font-bold text-[#2a2250]">Thank you for the great review! 💜</DialogTitle>
             {result.code ? (
               <>
                 <DialogDescription className="mt-2 text-[14px] leading-relaxed text-[#4a4375]">
-                  This is your personal code. When your friends buy with your code, they get <b>{result.percent}% off instantly</b>.
+                  Do you have a friend who might need Sajume? Share your personal code:
                 </DialogDescription>
                 <div className="mt-4 flex items-center justify-between gap-3 rounded-xl border-2 border-dashed border-[#b9a6ff] bg-white px-4 py-3">
                   <span className="select-all font-mono text-[18px] font-bold tracking-wider text-[#2a2250]">{result.code}</span>
@@ -189,8 +189,13 @@ export function ReviewPopup({ submissionId }: { submissionId: string }) {
                     {copied ? 'Copied ✓' : 'Copy'}
                   </button>
                 </div>
-                <p className="mt-3 text-[12px] leading-snug text-[#8a82b3]">
-                  Friends enter it under &quot;Have a coupon code?&quot; at checkout. Works on the Essential and Package offers. We also emailed it to you.
+                <p className="mt-4 text-[14px] leading-relaxed text-[#2a2250]">
+                  Your friend gets <b>$5 off instantly</b> with this code.
+                  <br />
+                  Every time a friend completes an order, you earn <b>1 free Gumiho 1:1 question</b>. 🦊
+                </p>
+                <p className="mt-2 text-[12px] leading-snug text-[#8a82b3]">
+                  Friends enter it under &quot;Have a coupon code?&quot; at checkout. We also emailed this code to you.
                 </p>
               </>
             ) : (
