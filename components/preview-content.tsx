@@ -8,6 +8,7 @@ import { ReportGuarantee } from '@/components/report-guarantee'
 import { PriceCountdown } from '@/components/price-countdown'
 import { CardHelpModal } from '@/components/card-payment-help'
 import { CheckoutPopup } from '@/components/checkout-popup'
+import { luckyElementOf } from '@/lib/saju/lucky-element'
 import { FreePageProducts, type BuyerState } from '@/components/free-page-products'
 import { TypingUserCount } from '@/components/typing-user-count'
 import { LoadingVideoScreen } from '@/components/loading-video-screen'
@@ -592,7 +593,7 @@ export function PreviewContent({ submissionId, cachedData, buyer = 'none' }: Pre
           Use Credit Card
         </Button>
         
-        <CheckoutPopup open={checkoutOpen} onClose={() => setCheckoutOpen(false)} submissionId={submissionId} via={checkoutVia} />
+        <CheckoutPopup open={checkoutOpen} onClose={() => setCheckoutOpen(false)} submissionId={submissionId} via={checkoutVia} luckyElement={luckyElementOf(submission.sajuData)} />
         <CardHelpModal open={cardHelpOpen} onClose={() => setCardHelpOpen(false)} checkoutHref={`/checkout/${submissionId}?via=card`} onContinue={() => { setCardHelpOpen(false); setCheckoutVia('card'); setCheckoutOpen(true) }} />
                 <div className="flex justify-center mt-2">
           <Image

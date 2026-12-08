@@ -31,6 +31,8 @@ interface CheckoutContentProps {
   onClose?: () => void
   /** Which button opened the popup (PayPal or card), for payment logs. */
   via?: 'paypal' | 'card'
+  /** The buyer's lucky element (Wood, Fire, ...), shown next to the bracelet on the Ultimate card. */
+  luckyElement?: string | null
 }
 
 const BRACELET_PHOTOS = Array.from({ length: 16 }, (_, i) => String(i + 1).padStart(2, '0'))
@@ -87,7 +89,7 @@ function BraceletPhotos({ onClose }: { onClose: () => void }) {
   )
 }
 
-export function CheckoutContent({ submissionId, embedded = false, onClose, via }: CheckoutContentProps) {
+export function CheckoutContent({ submissionId, embedded = false, onClose, via, luckyElement = null }: CheckoutContentProps) {
   useEffect(() => {
     void ttIdentifySubmission(submissionId)
   }, [submissionId])
@@ -295,7 +297,9 @@ export function CheckoutContent({ submissionId, embedded = false, onClose, via }
         </div>
         <div className={styles.t}>
           <span className={styles.c}>Shook &amp; Clear Package, all included</span>
-          <span className={styles.c}>Personalized Saju Bracelet</span>
+          <span className={styles.c}>
+            Personalized Saju Bracelet{luckyElement && <b style={{ display: 'inline', fontSize: 'inherit', margin: 0, color: '#5b36c9' }}> ({luckyElement})</b>}
+          </span>
           <span className={styles.c}>
             Free shipping 🚚{shipLabel && <> · Arrives <b style={{ display: 'inline', fontSize: 'inherit', margin: 0, color: '#5b36c9' }}>{shipLabel}</b></>}
           </span>

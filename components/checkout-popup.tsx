@@ -4,7 +4,7 @@ import { useEffect } from 'react'
 import { CheckoutContent } from '@/components/checkout-content'
 
 // The checkout page shown as a popup over the free report. Full screen on phones, scrolls inside.
-export function CheckoutPopup({ open, onClose, submissionId, via }: { open: boolean; onClose: () => void; submissionId: string; via?: 'paypal' | 'card' }) {
+export function CheckoutPopup({ open, onClose, submissionId, via, luckyElement }: { open: boolean; onClose: () => void; submissionId: string; via?: 'paypal' | 'card'; luckyElement?: string | null }) {
   useEffect(() => {
     if (!open) return
     const prev = document.body.style.overflow
@@ -27,7 +27,7 @@ export function CheckoutPopup({ open, onClose, submissionId, via }: { open: bool
       aria-label="Checkout"
     >
       <div className="h-[90vh] w-[94vw] max-w-md overflow-y-auto overscroll-contain rounded-2xl bg-white">
-        <CheckoutContent submissionId={submissionId} embedded onClose={onClose} via={via} />
+        <CheckoutContent submissionId={submissionId} embedded onClose={onClose} via={via} luckyElement={luckyElement} />
       </div>
     </div>
   )

@@ -17,6 +17,7 @@ import { TailIcon, TAIL_IMAGES } from '@/components/tail-icon'
 import { cdnImage } from '@/lib/cdn-image'
 import { ClosingLetter } from '@/components/closing-letter'
 import { BraceletCoupon } from '@/components/bracelet-coupon'
+import { luckyElementOf } from '@/lib/saju/lucky-element'
 import { getDayMasterCharacter } from '@/lib/day-master-characters'
 import { track } from '@/hooks/use-track'
 import { useScreenshotDetect } from '@/hooks/use-screenshot-detect'
@@ -354,7 +355,7 @@ export function PaidReportContent({ submission, paidReport: initialPaidReport, h
         </div>
       )}
 
-      {!isGenerating && isDeluxe && <BraceletCoupon submissionId={submission.id} element={String((sajuData as any)?.yongsin || (sajuData as any)?.luckyElement || '')} />}
+      {!isGenerating && isDeluxe && <BraceletCoupon submissionId={submission.id} element={luckyElementOf(sajuData) ?? ''} />}
 
       {/* Buyer-only Compatibility offer: shown only while the server-enforced offer is live */}
       {!isGenerating && !generateError && buyerOffer && (
