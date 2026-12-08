@@ -2,6 +2,7 @@ import { notFound, redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { StarsBackground } from '@/components/stars-background'
 import { CheckoutContent } from '@/components/checkout-content'
+import { luckyElementOf } from '@/lib/saju/lucky-element'
 
 interface PageProps {
   params: Promise<{ id: string }>
@@ -30,7 +31,7 @@ export default async function CheckoutPage({ params }: PageProps) {
   // Check if submission exists
   const { data: submission } = await supabase
     .from('submissions')
-    .select('id, name')
+    .select('id, name, saju_data')
     .eq('id', id)
     .single()
   
@@ -56,7 +57,7 @@ export default async function CheckoutPage({ params }: PageProps) {
       <StarsBackground />
       
       <div className="relative z-10">
-        <CheckoutContent submissionId={id} name={submission.name} />
+        <CheckoutContent submissionId={id} luckyElement={luckyElementOf(submission.saju_data)} />
       </div>
     </main>
   )

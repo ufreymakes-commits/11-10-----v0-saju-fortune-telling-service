@@ -20,6 +20,8 @@ import { romanizeName } from '@/lib/romanize-name'
 import { TailIcon, TAIL_IMAGES } from '@/components/tail-icon'
 import { cdnImage } from '@/lib/cdn-image'
 import { ClosingLetter } from '@/components/closing-letter'
+import { BraceletCoupon } from '@/components/bracelet-coupon'
+import { luckyElementOf } from '@/lib/saju/lucky-element'
 import { getDayMasterCharacter } from '@/lib/day-master-characters'
 import { track } from '@/hooks/use-track'
 import { useScreenshotDetect } from '@/hooks/use-screenshot-detect'
@@ -34,6 +36,8 @@ interface PaidReportContentProps {
   gumihoRefunded?: boolean
   gumihoAnsweredQuestionId?: string | null
   buyerOffer?: BuyerOfferInfo | null
+  /** Ultimate package buyer: gets the bracelet coupon popup near the end of the report. */
+  isDeluxe?: boolean
 }
 
 const HANJA_TO_KOREAN_STEM: Record<string, string> = {
@@ -45,7 +49,7 @@ const KOREAN_TO_HANJA_STEM: Record<string, string> = {
   '기': '己', '경': '庚', '신': '辛', '임': '壬', '계': '癸',
 }
 
-export function PaidReportContent({ submission, paidReport: initialPaidReport, hasGumihoBundle = false, gumihoRefunded = false, gumihoAnsweredQuestionId = null, buyerOffer: initialBuyerOffer = null }: PaidReportContentProps) {
+export function PaidReportContent({ submission, paidReport: initialPaidReport, hasGumihoBundle = false, gumihoRefunded = false, gumihoAnsweredQuestionId = null, buyerOffer: initialBuyerOffer = null, isDeluxe = false }: PaidReportContentProps) {
   const [buyerOffer, setBuyerOffer] = useState<BuyerOfferInfo | null>(initialBuyerOffer)
   const [copied, setCopied] = useState(false)
   const [openSections, setOpenSections] = useState<Record<number, boolean>>({})
@@ -267,7 +271,7 @@ export function PaidReportContent({ submission, paidReport: initialPaidReport, h
           const isOpen = !!openSections[sectionIndex]
           const tail = TAILS.find((t) => t.n === Number(section.sectionNumber)) ?? TAILS[sectionIndex]
           return (
-            <div key={sectionIndex} className="bg-card border border-border rounded-xl overflow-hidden shadow-sm">
+            <div key={sectionIndex} data-bracelet-anchor={sectionIndex === 0 ? '' : undefined} className="bg-card border border-border rounded-xl overflow-hidden shadow-sm">
               {/* Section Header */}
               <div className="bg-muted border-b border-border px-4 py-3 flex items-center gap-2">
                 <div className="p-1 rounded-lg bg-background/60 text-foreground">
@@ -363,11 +367,13 @@ export function PaidReportContent({ submission, paidReport: initialPaidReport, h
         </div>
       )}
 
+      {!isGenerating && isDeluxe && <BraceletCoupon submissionId={submission.id} element={luckyElementOf(sajuData) ?? ''} />}
+
       {/* Buyer-only Compatibility offer: shown only while the server-enforced offer is live */}
       {!isGenerating && !generateError && buyerOffer && (
         <>
           <CompatBuyerOfferCard offer={buyerOffer} reportId={submissionId} />
-          <CompatBuyerOfferPopup offer={buyerOffer} reportId={submissionId} />
+          {!isDeluxe && <CompatBuyerOfferPopup offer={buyerOffer} reportId={submissionId} />}
         </>
       )}
 
@@ -403,7 +409,7 @@ export function PaidReportContent({ submission, paidReport: initialPaidReport, h
                     {gumihoRefunded ? (
                       <span className="text-sm font-bold text-foreground">Refunded</span>
                     ) : hasGumihoBundle || gumihoAnsweredQuestionId ? (
-                      <span className="text-sm font-bold text-foreground">Included in your order</span>
+                      <span className="text-sm font-bold text-foreground">Already paid ✓</span>
                     ) : (
                       <>
                         <span className="text-xs text-muted-foreground line-through">$19.99</span>
@@ -453,27 +459,45 @@ export function PaidReportContent({ submission, paidReport: initialPaidReport, h
                   <span className="text-[10px] text-muted-foreground">Shop at Sajume Shopify</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className="text-xs text-muted-foreground line-through">$50</span>
-                  <span className="text-sm font-bold text-foreground">$38</span>
+                  {isDeluxe ? (
+                    <span className="text-sm font-bold text-foreground">Already paid ✓</span>
+                  ) : (
+                    <>
+                      <span className="text-xs text-muted-foreground line-through">$50</span>
+                      <span className="text-sm font-bold text-foreground">$38</span>
+                    </>
+                  )}
                 </div>
               </div>
-              <a
-                href="https://sajume.com/products/personal-luck-bracelet"
-                target="_blank"
-                rel="noopener noreferrer"
-                style={{ backgroundColor: '#95BF47' }}
-                className="w-full py-2 text-xs font-semibold rounded-lg transition-opacity hover:opacity-90 text-white text-center block"
-              >
-                Shop Now
-              </a>
+              {isDeluxe ? (
+                // Ultimate buyers already own the bracelet: this button reopens the coupon memo instead of the shop.
+                <button
+                  type="button"
+                  onClick={() => window.dispatchEvent(new Event('open-bracelet-coupon'))}
+                  style={{ backgroundColor: '#95BF47' }}
+                  className="w-full py-2 text-xs font-semibold rounded-lg transition-opacity hover:opacity-90 text-white text-center block"
+                >
+                  Already paid ✓
+                </button>
+              ) : (
+                <a
+                  href="https://sajume.com/products/personal-luck-bracelet"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{ backgroundColor: '#95BF47' }}
+                  className="w-full py-2 text-xs font-semibold rounded-lg transition-opacity hover:opacity-90 text-white text-center block"
+                >
+                  Shop Now
+                </a>
+              )}
             </div>
           </div>
 
           {/* Saju Compatibility */}
           <div className="bg-card border border-pink-500/30 rounded-xl overflow-hidden shadow-sm">
-            <div className="relative mx-auto w-full max-w-sm" style={{ aspectRatio: '1/1' }}>
+            <div className="relative w-full" style={{ aspectRatio: '3/2' }}>
               <Image
-                src="/media/thumb-compatibility.webp" sizes="(min-width: 768px) 384px, 100vw"
+                src="/images/compat-3x2.webp" sizes="(min-width: 768px) 736px, 100vw"
                 alt="Relationship Compatibility"
                 fill
                 className="object-cover"
@@ -498,7 +522,11 @@ export function PaidReportContent({ submission, paidReport: initialPaidReport, h
           </div>
 
           {/* 12-Month Fortune Subscription */}
-          <div className="bg-card border border-border rounded-xl p-4 shadow-sm opacity-80">
+          <div className="bg-card border border-border rounded-xl overflow-hidden shadow-sm opacity-80">
+            <div className="relative w-full" style={{ aspectRatio: '3/2' }}>
+              <Image src="/images/luck-12months-3x2.webp" sizes="(min-width: 768px) 736px, 100vw" alt="12 months Luck Reading" fill className="object-cover" />
+            </div>
+            <div className="p-4">
             <div className="flex items-center gap-2 mb-2">
               <span className="text-[10px] bg-blue-500/20 text-blue-400 px-2 py-0.5 rounded-full border border-blue-500/30">Coming Soon</span>
             </div>
@@ -518,6 +546,7 @@ export function PaidReportContent({ submission, paidReport: initialPaidReport, h
             >
               Notice me
             </button>
+            </div>
           </div>
         </div>
       </div>
