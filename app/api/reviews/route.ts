@@ -91,7 +91,7 @@ export async function POST(req: NextRequest) {
               await sendEmail({
                 to,
                 subject: 'Your Sajume friend code: $5 off for your friends',
-                html: `<p>Hi ${name},</p><p>Thank you so much for your review! Do you have a friend who might need Sajume?</p><p>Your personal friend code:</p><p style="font-size:20px;letter-spacing:1px"><b>${code}</b></p><p>Your friend gets <b>$5 off</b> instantly when they enter it at checkout. And every time a friend completes an order with your code, you earn <b>1 free Gumiho 1:1 question</b>. We will email you each time.</p><p>Need help? Reply to this email.</p>`,
+                html: `<p>Hi ${name},</p><p>Thank you so much for your review! <b>Do you have a friend who might need Sajume?</b></p><p>Your personal friend code:</p><p style="font-size:20px;letter-spacing:1px"><b>${code}</b></p><p>Your friend gets <b>$5 off</b> instantly when they enter it at checkout. And every time a friend completes an order with your code, you earn <b>1 free Gumiho 1:1 question</b>. We will email you each time.</p><p>Need help? Reply to this email.</p>`,
                 text: `Thank you so much for your review! Do you have a friend who might need Sajume?
 
 Your personal friend code: ${code}

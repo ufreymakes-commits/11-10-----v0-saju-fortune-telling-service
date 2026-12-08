@@ -171,7 +171,7 @@ export function ReviewPopup({ submissionId }: { submissionId: string }) {
             {result.code ? (
               <>
                 <DialogDescription className="mt-2 text-[14px] leading-relaxed text-[#4a4375]">
-                  Do you have a friend who might need Sajume? Share your personal code:
+                  <b>Do you have a friend who might need Sajume?</b> Share your personal code:
                 </DialogDescription>
                 <div className="mt-4 flex items-center justify-between gap-3 rounded-xl border-2 border-dashed border-[#b9a6ff] bg-white px-4 py-3">
                   <span className="select-all font-mono text-[18px] font-bold tracking-wider text-[#2a2250]">{result.code}</span>
