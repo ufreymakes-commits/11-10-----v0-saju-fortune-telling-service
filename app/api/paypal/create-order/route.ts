@@ -3,7 +3,8 @@ import { getPayPalConfig } from '@/lib/paypal'
 import { createAdminClient, createClient } from '@/lib/supabase/server'
 import { expectedTotalUsd, getPayPalAccessToken, settlePayment } from '@/lib/payments/paypal-orders'
 import { enqueueCheckoutAbandonByOrder, runInBackground } from '@/lib/email/queue'
-import { DELUXE_ENABLED, OFFER_TIERS, isOfferTier, type OfferTier } from '@/lib/payments/prices'
+import { DELUXE_ENABLED, OFFER_TIERS, isOfferTier, referralApplies, type OfferTier } from '@/lib/payments/prices'
+import { resolveReferral } from '@/lib/referral'
 
 function getBaseUrl(request: Request): string {
   const host = request.headers.get('host')
@@ -20,7 +21,7 @@ export const maxDuration = 60
 
 export async function POST(request: Request) {
   try {
-    const { submissionId, includeGumiho, tier, via, browser } = await request.json()
+    const { submissionId, includeGumiho, tier, via, browser, referralCode } = await request.json()
     const entryVia = typeof via === 'string' && /^(paypal|card)$/.test(via) ? via : 'direct'
     const entryBrowser = typeof browser === 'string' && /^[a-z-]{2,20}$/.test(browser) ? browser : 'unknown'
 
@@ -37,7 +38,6 @@ export async function POST(request: Request) {
     }
     // Legacy clients (page opened before the deploy) still send includeGumiho and get the old 19.99 / 27.98 prices.
     const gumihoAddon = offerTier ? OFFER_TIERS[offerTier].gumiho : includeGumiho === true
-    const totalUsd = expectedTotalUsd(gumihoAddon, offerTier)
     const tierLabel = offerTier === 'deluxe' ? ' + Ask the Gumiho 1:1 + 2027 Snapshot + Lucky Bracelet' : gumihoAddon ? ' + Ask the Gumiho 1:1' : ''
 
     const { clientId, clientSecret, apiUrl } = getPayPalConfig()
@@ -49,6 +49,23 @@ export async function POST(request: Request) {
 
     const supabase = await createClient()
     const admin = createAdminClient()
+
+    // Friend code (30% off Essential / Package). The percent is decided here from the code, never taken from the browser.
+    let referral: { code: string; percent: number } | null = null
+    if (typeof referralCode === 'string' && referralCode.trim()) {
+      if (!offerTier || !referralApplies(offerTier)) {
+        return NextResponse.json({ error: 'This friend code works on the Essential and Package offers.' }, { status: 400 })
+      }
+      const check = await resolveReferral(admin, referralCode, submissionId)
+      if (!check.ok) {
+        return NextResponse.json(
+          { error: check.reason === 'own' ? 'You cannot use your own friend code.' : 'This friend code is not valid.' },
+          { status: 400 },
+        )
+      }
+      referral = { code: check.code, percent: check.percent }
+    }
+    const totalUsd = expectedTotalUsd(gumihoAddon, offerTier, referral?.percent)
 
     const { data: submission, error: fetchError } = await supabase
       .from('submissions')
@@ -144,6 +161,8 @@ export async function POST(request: Request) {
       status: 'pending',
       gumiho_addon: gumihoAddon,
       offer_tier: offerTier,
+      // Only written for friend-code orders, so a normal order never touches the new columns.
+      ...(referral ? { referral_code: referral.code, discount_percent: referral.percent } : {}),
       utm_source: submission.utm_source,
       utm_medium: submission.utm_medium,
       utm_campaign: submission.utm_campaign,

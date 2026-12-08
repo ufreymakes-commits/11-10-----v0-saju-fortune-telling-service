@@ -66,28 +66,31 @@ async function markRefunded(resource: any, eventType: string) {
   let paymentId: string | null = null
   let gumihoAddon = false
   let offerTier: string | null = null
+  let discountPercent: number | null = null
 
   if (orderId) {
     const { data } = await admin
       .from('payments')
-      .select('id, gumiho_addon, offer_tier')
+      .select('id, gumiho_addon, offer_tier, discount_percent')
       .eq('paypal_order_id', orderId)
       .limit(1)
       .maybeSingle()
     paymentId = (data?.id as string | undefined) ?? null
     gumihoAddon = Boolean(data?.gumiho_addon)
     offerTier = (data?.offer_tier as string | null | undefined) ?? null
+    discountPercent = (data?.discount_percent as number | null | undefined) ?? null
   }
   if (!paymentId && captureIds.length > 0) {
     const { data } = await admin
       .from('payments')
-      .select('id, gumiho_addon, offer_tier')
+      .select('id, gumiho_addon, offer_tier, discount_percent')
       .in('paypal_capture_id', captureIds)
       .limit(1)
       .maybeSingle()
     paymentId = (data?.id as string | undefined) ?? null
     gumihoAddon = Boolean(data?.gumiho_addon)
     offerTier = (data?.offer_tier as string | null | undefined) ?? null
+    discountPercent = (data?.discount_percent as number | null | undefined) ?? null
   }
 
   if (!paymentId) {
@@ -98,7 +101,7 @@ async function markRefunded(resource: any, eventType: string) {
   // Ignore partial refunds: the buyer still owns the report. Full amount is derived from the payment row.
   if (eventType === 'PAYMENT.CAPTURE.REFUNDED') {
     const refundedCents = Math.round(Number(resource?.amount?.value) * 100)
-    if (Number.isFinite(refundedCents) && refundedCents < expectedTotalCents(gumihoAddon, offerTier)) {
+    if (Number.isFinite(refundedCents) && refundedCents < expectedTotalCents(gumihoAddon, offerTier, discountPercent)) {
       // A refund of exactly the add-on price revokes only the bundled Gumiho; the report stays paid.
       const addonCents = isOfferTier(offerTier)
         ? Math.round((Number(OFFER_TIERS[offerTier].price) - Number(OFFER_TIERS.basic.price)) * 100)

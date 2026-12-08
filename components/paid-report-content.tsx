@@ -25,8 +25,9 @@ import { luckyElementOf } from '@/lib/saju/lucky-element'
 import { getDayMasterCharacter } from '@/lib/day-master-characters'
 import { track } from '@/hooks/use-track'
 import { useScreenshotDetect } from '@/hooks/use-screenshot-detect'
-import { CompatBuyerOfferCard, CompatBuyerOfferPopup, type BuyerOfferInfo } from '@/components/compat-buyer-offer'
+import { CompatBuyerOfferCard, type BuyerOfferInfo } from '@/components/compat-buyer-offer'
 import { ReviewLinkButton } from '@/components/review-link-button'
+import { ReviewPopup } from '@/components/review-popup'
 import { AmbassadorApplyButton } from '@/components/ambassador-apply-button'
 
 interface PaidReportContentProps {
@@ -373,9 +374,11 @@ export function PaidReportContent({ submission, paidReport: initialPaidReport, h
       {!isGenerating && !generateError && buyerOffer && (
         <>
           <CompatBuyerOfferCard offer={buyerOffer} reportId={submissionId} />
-          {!isDeluxe && <CompatBuyerOfferPopup offer={buyerOffer} reportId={submissionId} />}
         </>
       )}
+
+      {/* The compat discount popup is replaced by a review popup at the same scroll point (the discount card above stays). */}
+      {!isGenerating && !generateError && <ReviewPopup submissionId={submission.id} />}
 
       {/* Store Products */}
       <div className="mt-8">

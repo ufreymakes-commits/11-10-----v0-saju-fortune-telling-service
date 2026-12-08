@@ -76,3 +76,7 @@
 .pay:disabled{opacity:.7;cursor:default}
 .back{display:block;background:none;border:0;width:100%;cursor:pointer;text-align:center;font-size:13px;color:#555;margin-top:26px;text-decoration:underline}
 .sel2{outline:none}
+.refok{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#f1ecff;border:1px solid #d6cbff;color:#3b2a8f;border-radius:8px;padding:8px 10px;margin-top:10px;font-size:12.5px;line-height:1.4}
+.refok button{border:0;background:none;color:#5b36c9;text-decoration:underline;font-size:12px;cursor:pointer;padding:0;flex:none}
+.refnote{color:#7a6fb0;font-size:12px;text-align:center;margin-top:6px}
+.old{color:#8a84a8;font-weight:400;font-size:14px;margin-right:6px;text-decoration:line-through}
