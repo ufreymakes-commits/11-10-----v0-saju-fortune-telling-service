@@ -17,3 +17,6 @@ alter table public.report_reviews enable row level security;
 alter table public.payments add column if not exists referral_code text;
 alter table public.payments add column if not exists discount_cents int;
 create index if not exists payments_referral_code_idx on public.payments (referral_code) where referral_code is not null;
+
+-- Daily review digest to the owner (13:00 KST). Applied to production 2026-12-08.
+alter table public.report_reviews add column if not exists owner_notified_at timestamptz;

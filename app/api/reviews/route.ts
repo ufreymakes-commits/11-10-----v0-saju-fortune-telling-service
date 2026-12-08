@@ -82,22 +82,6 @@ export async function POST(req: NextRequest) {
         referral_code: code,
       })
       if (!error) {
-        // Tell the owner a review came in (best effort, never blocks the buyer).
-        const ownerTo = process.env.ADMIN_ALERT_EMAIL || 'hello@sajume.com'
-        const who = reviewerName ?? 'Unknown'
-        const buyerEmail = String(submission?.email ?? 'unknown')
-        after(async () => {
-          try {
-            await sendEmail({
-              to: ownerTo,
-              subject: `[Sajume] New ${rating}-star review from ${who}`,
-              html: `<p><b>${'★'.repeat(rating)}${'☆'.repeat(5 - rating)}</b> (${rating}/5) from ${escapeHtml(who)} (${escapeHtml(buyerEmail)})</p><p style="white-space:pre-wrap">${text ? escapeHtml(text) : '<i>(no written review)</i>'}</p><ul><li>Submission: ${submissionId}</li><li>Friend code issued: ${code ?? 'no (under 4 stars)'}</li></ul><p>Stored in report_reviews (is_public = false until you approve it).</p>`,
-              text: `${rating}/5 from ${who} (${buyerEmail})\n\n${text || '(no written review)'}\n\nSubmission: ${submissionId}\nFriend code issued: ${code ?? 'no (under 4 stars)'}\nStored in report_reviews (is_public = false until you approve it).`,
-            })
-          } catch {
-            // alert is best effort
-          }
-        })
         // Backup copy of the code by email, so it is not lost if they close the popup. Best effort.
         if (code && submission?.email) {
           const to = String(submission.email)
