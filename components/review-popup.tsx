@@ -173,7 +173,7 @@ export function ReviewPopup({ submissionId }: { submissionId: string }) {
           </div>
         ) : (
           <div className="px-6 pb-6 pt-8 text-center">
-            <DialogTitle className="text-xl font-bold text-[#2a2250]">Thank you for the great review! 💜</DialogTitle>
+            <DialogTitle className="text-xl font-bold text-[#2a2250]">{result.code ? 'Thank you for the great review! 💜' : 'Thank you for your feedback 💜'}</DialogTitle>
             {result.code ? (
               <>
                 <DialogDescription className="mt-2 text-[14px] leading-relaxed text-[#4a4375]">
