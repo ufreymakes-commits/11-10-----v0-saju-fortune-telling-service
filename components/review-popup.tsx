@@ -184,9 +184,9 @@ export function ReviewPopup({ submissionId }: { submissionId: string }) {
                   </button>
                 </div>
                 <p className="mt-4 text-[14px] leading-relaxed text-[#2a2250]">
-                  Your friend gets <b>$5 off instantly</b> with this code.
+                  Your friend gets <b className="text-[#5b36c9]">$5 off instantly</b> with this code.
                   <br />
-                  Every time a friend completes an order, you earn <b>1 free Gumiho 1:1 question</b>. 🦊
+                  Every time a friend completes an order, you earn <b className="text-[#5b36c9]">1 free Gumiho 1:1 question</b>. 🦊
                 </p>
                 <p className="mt-2 text-[12px] leading-snug text-[#8a82b3]">
                   Friends enter it under &quot;Have a coupon code?&quot; at checkout. We also emailed this code to you.
