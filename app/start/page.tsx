@@ -10,6 +10,7 @@ import { sharedOpenGraph, sharedTwitter } from '@/lib/metadata'
 import { Marquee } from '@/components/marquee'
 import { DataBasedTrust } from '@/components/data-based-trust'
 import { CharacterSlider } from '@/components/character-slider'
+import { RecentActivityToast } from '@/components/recent-activity-toast'
 
 export const metadata = {
   title: 'Enter Your Birth Info - Sajume',
@@ -25,6 +26,7 @@ export default function StartPage() {
     <main className="min-h-screen bg-[#0a0a14] relative overflow-x-hidden pt-10">
       <Marquee />
       <StarsBackground />
+      <RecentActivityToast />
 
 <div id="top" className="relative z-10 flex flex-col items-center gap-[5px] px-4 pt-[47px] pb-8">
   {/* Character slider */}
