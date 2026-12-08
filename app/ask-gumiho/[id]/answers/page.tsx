@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Loader2 } from 'lucide-react'
 import { GumihoAnswer } from '@/components/gumiho-answer'
 import Link from 'next/link'
+import { ReviewPopup } from '@/components/review-popup'
 import { YearSnapshot, YearSnapshotPending, type YearSnapshotData } from '@/components/year-snapshot'
 import { focusYearFor } from '@/lib/report-year'
 
@@ -260,6 +261,9 @@ function AnswersContent() {
             <YearSnapshotPending year={focusYearFor()} />
           </div>
         ) : null}
+
+        {/* Asked once the Gumiho answers (and the Snapshot) have been read. A free bonus question (no question 2) never asks. */}
+        {data.question_2 && snapshotStatus !== 'generating' && <ReviewPopup submissionId={submissionId} />}
 
         {/* Back to Report Button */}
         <div className="mt-8 text-center">

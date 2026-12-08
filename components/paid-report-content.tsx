@@ -379,7 +379,8 @@ export function PaidReportContent({ submission, paidReport: initialPaidReport, h
       )}
 
       {/* The compat discount popup is replaced by a review popup at the same scroll point (the discount card above stays). */}
-      {!isGenerating && !generateError && <ReviewPopup submissionId={submission.id} />}
+      {/* Buyers with an unused Gumiho 1:1 + 2027 Snapshot are asked after they have read those (on the answers page). */}
+      {!isGenerating && !generateError && !hasGumihoBundle && <ReviewPopup submissionId={submission.id} />}
 
       {!isGenerating && !generateError && <BonusQuestionCard submissionId={submission.id} />}
 
