@@ -2,6 +2,7 @@ import { NextRequest, NextResponse, after } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/server'
 import { generateReferralCode } from '@/lib/referral'
 import { sendEmail } from '@/lib/email/send'
+import { CRM_SITE_URL } from '@/lib/email/config'
 import { escapeHtml, greetingName } from '@/lib/email/payment-confirmation'
 
 // In-report review popup. One review per paid report. 4-5 stars also unlock a personal friend code
@@ -91,12 +92,14 @@ export async function POST(req: NextRequest) {
               await sendEmail({
                 to,
                 subject: 'Your Sajume friend code: $5 off for your friends',
-                html: `<p>Hi ${name},</p><p>Thank you so much for your review! <b>Do you have a friend who might need Sajume?</b></p><p>Your personal friend code:</p><p style="font-size:20px;letter-spacing:1px"><b>${code}</b></p><p>Your friend gets <b style="color:#5b36c9">$5 off</b> instantly when they enter it at checkout. And every time a friend completes an order with your code, you earn <b style="color:#5b36c9">1 free Gumiho 1:1 question</b>. We will email you each time.</p><p>Need help? Reply to this email.</p>`,
+                html: `<p>Hi ${name},</p><p>Thank you so much for your review! <b>Do you have a friend who might need Sajume?</b></p><p>Your personal friend code:</p><p style="font-size:20px;letter-spacing:1px"><b>${code}</b></p><p>Your friend gets <b style="color:#5b36c9">$5 off</b> instantly when they enter it at checkout. And every time a friend completes an order with your code, you earn <b style="color:#5b36c9">1 free Gumiho 1:1 question</b>. We will email you each time.</p><p>Friends enter it under <b>&quot;Have a coupon code?&quot;</b> at checkout, right above &quot;Back to preview&quot;:</p><p><img src="${CRM_SITE_URL}/email/friend-code-where.png" alt="The Have a coupon code? link at checkout" width="239" style="max-width:100%;height:auto;border:1px solid #e3dff2;border-radius:8px"></p><p>Need help? Reply to this email.</p>`,
                 text: `Thank you so much for your review! Do you have a friend who might need Sajume?
 
 Your personal friend code: ${code}
 
 Your friend gets $5 off instantly when they enter it at checkout. Every time a friend completes an order with your code, you earn 1 free Gumiho 1:1 question. We will email you each time.
+
+Friends enter it under "Have a coupon code?" at checkout, right above "Back to preview".
 
 Need help? Reply to this email.`,
               })
