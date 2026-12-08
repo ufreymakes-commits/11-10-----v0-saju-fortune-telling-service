@@ -266,7 +266,7 @@ export function PaidReportContent({ submission, paidReport: initialPaidReport, h
           const isOpen = !!openSections[sectionIndex]
           const tail = TAILS.find((t) => t.n === Number(section.sectionNumber)) ?? TAILS[sectionIndex]
           return (
-            <div key={sectionIndex} className="bg-card border border-border rounded-xl overflow-hidden shadow-sm">
+            <div key={sectionIndex} data-bracelet-anchor={sectionIndex === 0 ? '' : undefined} className="bg-card border border-border rounded-xl overflow-hidden shadow-sm">
               {/* Section Header */}
               <div className="bg-muted border-b border-border px-4 py-3 flex items-center gap-2">
                 <div className="p-1 rounded-lg bg-background/60 text-foreground">

@@ -19,36 +19,35 @@ export function BraceletCoupon({ submissionId, element }: { submissionId: string
   const tabRef = useRef<HTMLButtonElement>(null)
   const panelRef = useRef<HTMLDivElement>(null)
   const backdropRef = useRef<HTMLDivElement>(null)
-  const requested = useRef(false)
+  const couponRef = useRef<Coupon | null>(null)
+  const inflight = useRef<Promise<void> | null>(null)
   const closing = useRef(false)
 
-  const load = useCallback(async () => {
-    if (requested.current && coupon) return
-    requested.current = true
+  const load = useCallback((): Promise<void> => {
+    if (couponRef.current) return Promise.resolve()
+    if (inflight.current) return inflight.current
     setLoading(true)
     setFailed(false)
-    try {
-      const res = await fetch('/api/bracelet/coupon', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ submissionId }),
-      })
-      const data = await res.json()
-      if (!res.ok) throw new Error(data?.error || 'failed')
-      setCoupon(data as Coupon)
-    } catch {
-      requested.current = false
-      setFailed(true)
-    } finally {
-      setLoading(false)
-    }
-  }, [submissionId, coupon])
-
-  const show = useCallback(() => {
-    closing.current = false
-    setOpen(true)
-    void load()
-  }, [load])
+    inflight.current = (async () => {
+      try {
+        const res = await fetch('/api/bracelet/coupon', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ submissionId }),
+        })
+        const data = await res.json()
+        if (!res.ok) throw new Error(data?.error || 'failed')
+        couponRef.current = data as Coupon
+        setCoupon(data as Coupon)
+      } catch {
+        setFailed(true)
+      } finally {
+        setLoading(false)
+        inflight.current = null
+      }
+    })()
+    return inflight.current
+  }, [submissionId])
 
   // Offset from the panel's centre to the Memo tab's centre: where the genie comes out of and goes back into.
   const genieKeyframes = () => {
@@ -57,32 +56,56 @@ export function BraceletCoupon({ submissionId, element }: { submissionId: string
     if (!tab || !panel) return null
     const dx = tab.left + tab.width / 2 - (panel.left + panel.width / 2)
     const dy = tab.top + tab.height / 2 - (panel.top + panel.height / 2)
-    const squeezed = `translate(${dx}px, ${dy}px) scale(0.03, 0.08) skewY(-14deg)`
-    const mid = `translate(${dx * 0.35}px, ${dy * 0.35}px) scale(0.55, 0.85) skewY(-6deg)`
-    return { squeezed, mid }
+    const at = (f: number, sx: number, sy: number, skew: number) =>
+      `translate(${dx * f}px, ${dy * f}px) scale(${sx}, ${sy}) skewY(${skew}deg)`
+    return { at }
   }
 
   const reduceMotion = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
-  // Play the "out of the lamp" animation as soon as the popup is on screen.
+  // A soft glow on the Memo tab while the genie leaves it or returns to it.
+  const pulseTab = (duration: number) => {
+    tabRef.current?.animate(
+      [
+        { boxShadow: '0 0 0 0 rgba(124,91,224,0)', transform: 'scale(1)' },
+        { boxShadow: '0 0 26px 10px rgba(124,91,224,0.65)', transform: 'scale(1.12)', offset: 0.4 },
+        { boxShadow: '0 0 0 0 rgba(124,91,224,0)', transform: 'scale(1)' },
+      ],
+      { duration, easing: 'ease-in-out' },
+    )
+  }
+
+  // The coupon is fetched in the background first, so the popup opens once with everything in it.
+  const show = useCallback(async () => {
+    closing.current = false
+    if (!couponRef.current) {
+      await Promise.race([load(), new Promise((r) => setTimeout(r, 5000))])
+    }
+    setOpen(true)
+  }, [load])
+
+  // Smoke-like, slow "out of the lamp": a thin stream leaves the tab, widens, overshoots a little, settles.
   useLayoutEffect(() => {
     if (!open || reduceMotion()) return
     const k = genieKeyframes()
     const panel = panelRef.current
     if (!k || !panel) return
+    pulseTab(1800)
     panel.animate(
       [
-        { transform: k.squeezed, opacity: 0, borderRadius: '40px' },
-        { transform: k.mid, opacity: 1, borderRadius: '28px', offset: 0.55 },
-        { transform: 'translate(0,0) scale(1.03,0.98) skewY(0deg)', opacity: 1, offset: 0.85 },
-        { transform: 'translate(0,0) scale(1,1) skewY(0deg)', opacity: 1, borderRadius: '16px' },
+        { transform: k.at(1, 0.02, 0.05, -22), opacity: 0, filter: 'blur(8px)', borderRadius: '60px' },
+        { transform: k.at(0.8, 0.08, 0.35, -18), opacity: 0.9, filter: 'blur(5px)', borderRadius: '50px', offset: 0.22 },
+        { transform: k.at(0.45, 0.3, 0.75, -11), opacity: 1, filter: 'blur(3px)', borderRadius: '40px', offset: 0.5 },
+        { transform: k.at(0.12, 0.75, 1.04, -4), opacity: 1, filter: 'blur(1px)', borderRadius: '28px', offset: 0.75 },
+        { transform: k.at(0, 1.03, 0.98, 1), opacity: 1, filter: 'blur(0px)', borderRadius: '22px', offset: 0.9 },
+        { transform: k.at(0, 1, 1, 0), opacity: 1, filter: 'blur(0px)', borderRadius: '24px' },
       ],
-      { duration: 650, easing: 'cubic-bezier(0.22, 0.8, 0.3, 1)' },
+      { duration: 1800, easing: 'cubic-bezier(0.25, 0.7, 0.3, 1)' },
     )
-    backdropRef.current?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 350, fill: 'both' })
+    backdropRef.current?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 900, fill: 'both' })
   }, [open])
 
-  // Back into the lamp, then unmount.
+  // Back into the lamp (slower than it came out so the customer sees where it went), then unmount.
   const close = () => {
     if (closing.current) return
     closing.current = true
@@ -93,25 +116,53 @@ export function BraceletCoupon({ submissionId, element }: { submissionId: string
       setOpen(false)
       return
     }
+    pulseTab(1300)
     const anim = panel.animate(
       [
-        { transform: 'translate(0,0) scale(1,1) skewY(0deg)', opacity: 1, borderRadius: '16px' },
-        { transform: k.mid, opacity: 1, borderRadius: '28px', offset: 0.45 },
-        { transform: k.squeezed, opacity: 0, borderRadius: '40px' },
+        { transform: k.at(0, 1, 1, 0), opacity: 1, filter: 'blur(0px)', borderRadius: '24px' },
+        { transform: k.at(0.12, 0.75, 1.02, -4), opacity: 1, filter: 'blur(1px)', borderRadius: '30px', offset: 0.3 },
+        { transform: k.at(0.5, 0.28, 0.7, -12), opacity: 1, filter: 'blur(3px)', borderRadius: '42px', offset: 0.62 },
+        { transform: k.at(0.85, 0.08, 0.3, -18), opacity: 0.8, filter: 'blur(5px)', borderRadius: '50px', offset: 0.85 },
+        { transform: k.at(1, 0.02, 0.05, -22), opacity: 0, filter: 'blur(8px)', borderRadius: '60px' },
       ],
-      { duration: 480, easing: 'cubic-bezier(0.6, 0, 0.8, 0.4)', fill: 'forwards' },
+      { duration: 1100, easing: 'cubic-bezier(0.55, 0.05, 0.7, 0.4)', fill: 'forwards' },
     )
-    backdropRef.current?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 480, fill: 'forwards' })
+    backdropRef.current?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 1100, fill: 'forwards' })
     anim.onfinish = () => setOpen(false)
   }
 
-  // Auto-open once, a moment after the paid report appears.
+  // Fetch the coupon as soon as the report is ready (this also issues it), then show the popup the first time the
+  // reader scrolls to the first section ("The Red Tail").
   useEffect(() => {
+    void load()
     let seen = false
     try { seen = localStorage.getItem(seenKey) === '1' } catch { /* ignore */ }
     if (seen) return
-    const t = setTimeout(show, 1200)
-    return () => clearTimeout(t)
+    let observer: IntersectionObserver | null = null
+    let tries = 0
+    const attach = () => {
+      const anchor = document.querySelector('[data-bracelet-anchor]')
+      if (!anchor) {
+        if (++tries < 40) timer = setTimeout(attach, 500)
+        else timer = setTimeout(() => void show(), 1500) // no anchor on this page: fall back to a short delay
+        return
+      }
+      observer = new IntersectionObserver(
+        (entries) => {
+          if (entries.some((e) => e.isIntersecting || e.boundingClientRect.top < 0)) {
+            observer?.disconnect()
+            void show()
+          }
+        },
+        { rootMargin: '0px 0px -30% 0px', threshold: 0.05 },
+      )
+      observer.observe(anchor)
+    }
+    let timer: ReturnType<typeof setTimeout> = setTimeout(attach, 300)
+    return () => {
+      clearTimeout(timer)
+      observer?.disconnect()
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [seenKey])
 
@@ -133,7 +184,7 @@ export function BraceletCoupon({ submissionId, element }: { submissionId: string
       <button
         ref={tabRef}
         type="button"
-        onClick={show}
+        onClick={() => void show()}
         aria-label="Open your bracelet coupon memo"
         className="fixed right-0 top-[42%] z-[60] rounded-l-lg border border-r-0 border-[#d9ccff] bg-[#f4efff] px-1.5 py-3 text-[11px] font-bold tracking-wider text-[#4a2fa0] shadow-lg"
         style={{ writingMode: 'vertical-rl' }}
