@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse, after } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { sendPaymentConfirmationEmail } from '@/lib/email/payment-confirmation'
+import { resolveReferral } from '@/lib/referral'
 
 const VALID_COUPON = 'znvhsDlqslek123'
 
@@ -17,7 +18,13 @@ export async function POST(req: NextRequest) {
   }
 
   if (code.trim() !== VALID_COUPON) {
-    return NextResponse.json({ success: false, error: 'Invalid coupon code' }, { status: 400 })
+    // Not the master code: it may be a friend code ($5 off). Nothing is charged here; the checkout sends it to create-order.
+    const referral = await resolveReferral(supabase, code, submissionId)
+    if (referral.ok) {
+      return NextResponse.json({ success: true, referral: { code: referral.code, offCents: referral.offCents } })
+    }
+    const error = referral.reason === 'own' ? 'You cannot use your own friend code.' : 'Invalid coupon code'
+    return NextResponse.json({ success: false, error }, { status: 400 })
   }
 
   // Check if paid report already exists (e.g. paid via PayPal)

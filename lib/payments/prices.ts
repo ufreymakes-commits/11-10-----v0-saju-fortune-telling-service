@@ -22,3 +22,10 @@ export function isOfferTier(value: unknown): value is OfferTier {
 // NEXT_PUBLIC_DELUXE_ENABLED is set to 'true'. Vercel preview deployments always have it on, so it can be tested there.
 export const DELUXE_ENABLED =
   process.env.NEXT_PUBLIC_DELUXE_ENABLED === 'true' || process.env.NEXT_PUBLIC_VERCEL_ENV === 'preview'
+
+// Friend code: a 4-5 star reviewer gets a personal code; a friend who enters it at checkout pays $5 less (any offer).
+// Each friend who completes a payment with the code also earns the reviewer one free Gumiho question.
+export const REFERRAL_OFF_CENTS = 500
+export function discountedPriceUsd(price: string, offCents: number): string {
+  return (Math.max(Math.round(Number(price) * 100) - offCents, 0) / 100).toFixed(2)
+}

@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { DELUXE_ENABLED, OFFER_TIERS, type OfferTier } from '@/lib/payments/prices'
+import { DELUXE_ENABLED, OFFER_TIERS, discountedPriceUsd, type OfferTier } from '@/lib/payments/prices'
 import { DEADLINE_MS } from '@/components/price-countdown'
 import { shippingWindowLabel } from '@/lib/payments/shipping-window'
 import styles from './checkout-content.module.css'
@@ -110,10 +110,13 @@ export function CheckoutContent({ submissionId, embedded = false, onClose, via, 
   useEffect(() => setShipLabel(shippingWindowLabel()), [])
   // True when this buyer already tried to pay in this tab and is back here without a finished payment.
   const [showRetry, setShowRetry] = useState(false)
-  const couponMode = couponCode.trim().length > 0
-  // A coupon code replaces the paid offer, so the tier cards are hidden and the order shows the report only.
-  const activeTier: OfferTier = couponMode ? 'basic' : tier
-  const totalLabel = `$${OFFER_TIERS[activeTier].price}`
+  // Friend code ($5 off). The server re-checks it and computes the real charge.
+  const [referral, setReferral] = useState<{ code: string; offCents: number } | null>(null)
+  const activeTier: OfferTier = tier
+  const referralActive = Boolean(referral)
+  const fullPrice = OFFER_TIERS[activeTier].price
+  const payPrice = referralActive ? discountedPriceUsd(fullPrice, referral!.offCents) : fullPrice
+  const totalLabel = `$${payPrice}`
 
   const handleCouponSubmit = async () => {
     if (!couponCode.trim()) return
@@ -128,6 +131,12 @@ export function CheckoutContent({ submissionId, embedded = false, onClose, via, 
       const data = await res.json()
       if (!res.ok || !data.success) {
         setCouponError(data.error || 'Invalid coupon')
+        setCouponLoading(false)
+        return
+      }
+      if (data.referral) {
+        setReferral({ code: data.referral.code, offCents: data.referral.offCents })
+        setCouponCode('')
         setCouponLoading(false)
         return
       }
@@ -188,7 +197,7 @@ export function CheckoutContent({ submissionId, embedded = false, onClose, via, 
       const response = await fetch('/api/paypal/create-order', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ submissionId, tier: activeTier, ...checkoutContext(via) })
+        body: JSON.stringify({ submissionId, tier: activeTier, ...(referralActive ? { referralCode: referral!.code } : {}), ...checkoutContext(via) })
       })
       
       const data = await response.json()
@@ -219,7 +228,7 @@ export function CheckoutContent({ submissionId, embedded = false, onClose, via, 
           'InitiateCheckout',
           {
             contents: [{ content_id: `99-facts-${activeTier}`, content_type: 'product', content_name: `99 Facts Report (${activeTier})` }],
-            value: Number(OFFER_TIERS[activeTier].price),
+            value: Number(payPrice),
             currency: 'USD',
           },
           eventIdFor(submissionId, 'InitiateCheckout'),
@@ -323,7 +332,7 @@ export function CheckoutContent({ submissionId, embedded = false, onClose, via, 
 
         {showRetry && <PaymentRetryBanner submissionId={submissionId} />}
 
-        {!couponMode && (
+        {(
           <div role="radiogroup" aria-label="Choose your report">
             {tierCards.map((c) => {
               const t = OFFER_TIERS[c.id]
@@ -354,7 +363,18 @@ export function CheckoutContent({ submissionId, embedded = false, onClose, via, 
           </div>
         )}
 
-        <div className={styles.tot}><span>Total</span><b>{totalLabel}</b></div>
+        <div className={styles.tot}>
+          <span>Total</span>
+          <b>{referralActive && <span className={styles.old}>${fullPrice}</span>}{totalLabel}</b>
+        </div>
+        {referral && (
+          <div className={styles.refok}>
+            <span>
+              🎁 Friend code <b>{referral.code}</b> applied: ${(referral.offCents / 100).toFixed(0)} off
+            </span>
+            <button type="button" onClick={() => setReferral(null)}>Remove</button>
+          </div>
+        )}
 
         {error && <div className={styles.err}>{error}</div>}
         {paypalUrl && (

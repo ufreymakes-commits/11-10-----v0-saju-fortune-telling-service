@@ -4,6 +4,7 @@ import { createAdminClient } from '@/lib/supabase/server'
 import { paidReportUrl } from '@/lib/payments/base-url'
 import { startServerGeneration } from '@/lib/payments/start-generation'
 import { sendPaymentConfirmationEmail } from '@/lib/email/payment-confirmation'
+import { notifyReferrerOfPurchase } from '@/lib/referral-credits'
 import { enqueuePostPurchase } from '@/lib/email/queue'
 
 // Single source of truth per product (defined in prices.ts so client code can import it too):
@@ -25,13 +26,25 @@ const toCents = (usd: string) => Math.round(Number(usd) * 100)
 // Expected total for a 99 Facts payment row: base price, plus the Gumiho add-on when the row has the flag.
 // Rows created by the 3-tier checkout carry offer_tier; older rows (offer_tier null) keep the legacy
 // 19.99 / 27.98 amounts, so orders created before the deploy still settle correctly.
-export function expectedTotalCents(gumihoAddon: boolean | null | undefined, offerTier?: string | null): number {
-  if (isOfferTier(offerTier)) return toCents(OFFER_TIERS[offerTier].price)
-  return toCents(PRICE_USD) + (gumihoAddon ? toCents(GUMIHO_ADDON_PRICE_USD) : 0)
+// discountCents comes from the payment row (a friend code applied at checkout); null / 0 = full price.
+export function expectedTotalCents(
+  gumihoAddon: boolean | null | undefined,
+  offerTier?: string | null,
+  discountCents?: number | null,
+): number {
+  const full = isOfferTier(offerTier)
+    ? toCents(OFFER_TIERS[offerTier].price)
+    : toCents(PRICE_USD) + (gumihoAddon ? toCents(GUMIHO_ADDON_PRICE_USD) : 0)
+  const off = Number(discountCents)
+  return Number.isFinite(off) && off > 0 ? Math.max(full - off, 0) : full
 }
 
-export function expectedTotalUsd(gumihoAddon: boolean | null | undefined, offerTier?: string | null): string {
-  return (expectedTotalCents(gumihoAddon, offerTier) / 100).toFixed(2)
+export function expectedTotalUsd(
+  gumihoAddon: boolean | null | undefined,
+  offerTier?: string | null,
+  discountCents?: number | null,
+): string {
+  return (expectedTotalCents(gumihoAddon, offerTier, discountCents) / 100).toFixed(2)
 }
 
 const REQUEST_TIMEOUT_MS = 20_000
@@ -263,7 +276,7 @@ export async function settlePayment(orderId: string, source: SettleSource): Prom
 
   const { data: row, error: rowError } = await admin
     .from('payments')
-    .select('id, submission_id, status, created_at, gumiho_addon, offer_tier')
+    .select('id, submission_id, status, created_at, gumiho_addon, offer_tier, discount_cents')
     .eq('paypal_order_id', orderId)
     .order('created_at', { ascending: false })
     .limit(1)
@@ -356,7 +369,7 @@ export async function settlePayment(orderId: string, source: SettleSource): Prom
     return result('pending')
   }
 
-  const expectedCents = expectedTotalCents(row.gumiho_addon as boolean | null, row.offer_tier as string | null)
+  const expectedCents = expectedTotalCents(row.gumiho_addon as boolean | null, row.offer_tier as string | null, row.discount_cents as number | null)
   const amountOk =
     Math.round(Number(capture.amount?.value) * 100) === expectedCents && capture.amount?.currency_code === 'USD'
   if (!amountOk) {
@@ -439,6 +452,7 @@ export async function settlePayment(orderId: string, source: SettleSource): Prom
 
   runAfter(() => sendPaymentConfirmationEmail(row.id as string))
   runAfter(() => enqueuePostPurchase(row.id as string))
+  runAfter(() => notifyReferrerOfPurchase(row.id as string))
   if (source === 'webhook') {
     runAfter(() => startServerGeneration(submissionId, 'webhook'))
   }

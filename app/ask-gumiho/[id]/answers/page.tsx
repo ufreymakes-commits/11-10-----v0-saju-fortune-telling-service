@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Loader2 } from 'lucide-react'
 import { GumihoAnswer } from '@/components/gumiho-answer'
 import Link from 'next/link'
+import { ReviewPopup } from '@/components/review-popup'
 import { YearSnapshot, YearSnapshotPending, type YearSnapshotData } from '@/components/year-snapshot'
 import { focusYearFor } from '@/lib/report-year'
 
@@ -200,7 +201,9 @@ function AnswersContent() {
           <p className="text-sm text-muted-foreground">
             {snapshotStatus
               ? `Your 3 Questions Answered + Your ${snapshot?.year ?? focusYearFor()} Snapshot for ${data.submission.name}`
-              : `Your 3 Questions Answered for ${data.submission.name}`}
+              : data.question_2
+                ? `Your 3 Questions Answered for ${data.submission.name}`
+                : `Your free question answered for ${data.submission.name}`}
           </p>
           {snapshotStatus && snapshotStatus !== 'failed' && snapshotStatus !== 'timeout' && (
             <a href="#year-snapshot" className="mt-2 inline-block text-sm font-medium text-primary underline-offset-4 hover:underline">
@@ -223,8 +226,8 @@ function AnswersContent() {
             </div>
           </div>
 
-          {/* Q&A 2 */}
-          <div className="bg-card border border-border rounded-xl p-5">
+          {/* Q&A 2 (a free bonus question has only question 1) */}
+          {data.question_2 && <div className="bg-card border border-border rounded-xl p-5">
             <div className="mb-3">
               <span className="text-xs text-primary font-semibold uppercase tracking-wider">Question 2</span>
               <p className="text-foreground font-medium mt-1">{data.question_2}</p>
@@ -233,10 +236,10 @@ function AnswersContent() {
               <span className="text-xs text-muted-foreground font-semibold uppercase tracking-wider">Gumiho&apos;s Answer</span>
               <GumihoAnswer text={data.answer_2} />
             </div>
-          </div>
+          </div>}
 
           {/* Q&A 3 */}
-          <div className="bg-card border border-border rounded-xl p-5">
+          {data.question_3 && <div className="bg-card border border-border rounded-xl p-5">
             <div className="mb-3">
               <span className="text-xs text-primary font-semibold uppercase tracking-wider">Question 3</span>
               <p className="text-foreground font-medium mt-1">{data.question_3}</p>
@@ -245,7 +248,7 @@ function AnswersContent() {
               <span className="text-xs text-muted-foreground font-semibold uppercase tracking-wider">Gumiho&apos;s Answer</span>
               <GumihoAnswer text={data.answer_3} />
             </div>
-          </div>
+          </div>}
         </div>
 
         {/* Year Snapshot ($7.99 add-on only) */}
@@ -258,6 +261,9 @@ function AnswersContent() {
             <YearSnapshotPending year={focusYearFor()} />
           </div>
         ) : null}
+
+        {/* Asked once the Gumiho answers (and the Snapshot) have been read. A free bonus question (no question 2) never asks. */}
+        {data.question_2 && snapshotStatus !== 'generating' && <ReviewPopup submissionId={submissionId} />}
 
         {/* Back to Report Button */}
         <div className="mt-8 text-center">
