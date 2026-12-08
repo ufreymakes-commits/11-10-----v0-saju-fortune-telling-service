@@ -18,5 +18,7 @@ export const OFFER_TIERS: Record<OfferTier, { price: string; strike: string; gum
 export function isOfferTier(value: unknown): value is OfferTier {
   return value === 'basic' || value === 'standard' || value === 'deluxe'
 }
-// Deluxe (bracelet) stays hidden and refused until the coupon flow is tested and this is set to 'true'.
-export const DELUXE_ENABLED = process.env.NEXT_PUBLIC_DELUXE_ENABLED === 'true'
+// Deluxe (bracelet) stays hidden and refused on the live site until the coupon flow is tested and
+// NEXT_PUBLIC_DELUXE_ENABLED is set to 'true'. Vercel preview deployments always have it on, so it can be tested there.
+export const DELUXE_ENABLED =
+  process.env.NEXT_PUBLIC_DELUXE_ENABLED === 'true' || process.env.NEXT_PUBLIC_VERCEL_ENV === 'preview'
