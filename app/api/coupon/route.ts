@@ -18,7 +18,7 @@ export async function POST(req: NextRequest) {
   }
 
   if (code.trim() !== VALID_COUPON) {
-    // Not the master code: it may be a friend code (30% off). Nothing is charged here; the checkout sends it to create-order.
+    // Not the master code: it may be a friend code ($5 off). Nothing is charged here; the checkout sends it to create-order.
     const referral = await resolveReferral(supabase, code, submissionId)
     if (referral.ok) {
       return NextResponse.json({ success: true, referral: { code: referral.code, offCents: referral.offCents } })

@@ -50,7 +50,7 @@ export async function POST(request: Request) {
     const supabase = await createClient()
     const admin = createAdminClient()
 
-    // Friend code ($5 off). The percent is decided here from the code, never taken from the browser.
+    // Friend code ($5 off). The discount is decided here from the code, never taken from the browser.
     let referral: { code: string; offCents: number } | null = null
     if (typeof referralCode === 'string' && referralCode.trim()) {
       const check = await resolveReferral(admin, referralCode, submissionId)
