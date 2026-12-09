@@ -134,7 +134,7 @@ export function CardHelpModal({ open, onClose, checkoutHref, onContinue }: { ope
           {!inTikTok && (
             <li>
               If it fails several times, please <span className="font-bold">open this page in Safari or Chrome</span>{' '}
-              (outside the TikTok app) and try again.
+              (outside the TikTok app) and try again or <span className="font-bold">try with another card</span>.
             </li>
           )}
         </ul>
