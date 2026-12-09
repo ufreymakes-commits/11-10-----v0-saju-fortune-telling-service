@@ -69,13 +69,13 @@ export function RecentActivityToast() {
       aria-live="polite"
       className={`pointer-events-none fixed bottom-4 left-3 z-40 transition-all duration-500 ${visible ? 'translate-y-0 opacity-100' : 'translate-y-2 opacity-0'}`}
     >
-      <div className="pointer-events-auto flex max-w-[250px] items-start gap-2 rounded-xl border border-[#c9b8ff]/50 bg-[#efe8ff]/50 px-3 py-2 text-[#2a2250] shadow-lg backdrop-blur-md">
+      <div className="pointer-events-auto flex max-w-[250px] items-start md:max-w-[380px] gap-2 rounded-xl border border-[#c9b8ff]/50 bg-[#efe8ff]/50 px-3 py-2 text-[#2a2250] shadow-lg backdrop-blur-md">
         <span className="text-base leading-none" aria-hidden>🦊</span>
         <div className="min-w-0 text-[12px] leading-snug">
-          <p className="font-medium text-[#2a2250]">
+          <p className="font-medium text-[#2a2250] md:whitespace-nowrap">
             <b>{item.name}</b> just received their report!
           </p>
-          <p className="mt-0.5 text-[10.5px] text-[#6f64a3]">{ago(item.at)}</p>
+          <p className="mt-0.5 text-[10.5px] text-[#2a2250]/80 md:text-[11.5px]">{ago(item.at)}</p>
         </div>
         <button
           type="button"
