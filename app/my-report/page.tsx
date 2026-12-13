@@ -64,7 +64,7 @@ export default function MyReportPage() {
           <div className="text-center mb-8">
             <h1 className="text-3xl font-bold text-foreground mb-2">Find Your Report</h1>
             <p className="text-muted-foreground text-sm text-pretty">
-              Enter the email you used at checkout and your birth date. We will email you the link to your report.
+              Enter the email you used at checkout and your birth date (for a compatibility report, either person's). We will email you the link to your report.
             </p>
           </div>
 

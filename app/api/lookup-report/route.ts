@@ -1,7 +1,7 @@
 import { after, NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/server'
 import { isLookupRateLimited } from '@/lib/lookup-rate-limit'
-import { sendReportLinksEmail } from '@/lib/email/report-links'
+import { sendReportLinksEmail, type ReportLinkItem } from '@/lib/email/report-links'
 
 export const maxDuration = 60
 
@@ -13,8 +13,40 @@ function escapeLike(value: string) {
   return value.replace(/[\\%_]/g, (c) => `\\${c}`)
 }
 
+async function findCompatItems(email: string, birthDate: string): Promise<ReportLinkItem[]> {
+  try {
+    const admin = createAdminClient()
+    const { data: payments, error } = await admin
+      .from('compatibility_payments')
+      .select('submission_id')
+      .ilike('payer_email', escapeLike(email))
+      .eq('status', 'completed')
+      .order('created_at', { ascending: false })
+      .limit(20)
+    // Fails quietly (for example before the payer_email column exists) so the regular lookup is never affected.
+    if (error || !payments || payments.length === 0) return []
+
+    const ids = payments.map((p) => p.submission_id as string)
+    const { data: subs } = await admin
+      .from('compatibility_submissions')
+      .select('id, person_a_name, person_b_name')
+      .in('id', ids)
+      .or(`person_a_birth_date.eq.${birthDate},person_b_birth_date.eq.${birthDate}`)
+      .limit(10)
+
+    return (subs ?? []).map((s) => ({
+      submissionId: s.id as string,
+      name: [s.person_a_name, s.person_b_name].filter(Boolean).join(' & ') || null,
+      kind: 'compat' as const,
+    }))
+  } catch {
+    return []
+  }
+}
+
 async function findAndSend(email: string, birthDate: string) {
   const admin = createAdminClient()
+  const compatItems = await findCompatItems(email, birthDate)
 
   const { data: submissions, error } = await admin
     .from('submissions')
@@ -24,7 +56,10 @@ async function findAndSend(email: string, birthDate: string) {
     .order('created_at', { ascending: false })
     .limit(10)
 
-  if (error || !submissions || submissions.length === 0) return
+  if (error || !submissions || submissions.length === 0) {
+    if (compatItems.length > 0) await sendReportLinksEmail(email, compatItems)
+    return
+  }
 
   const ids = submissions.map((s) => s.id as string)
   const { data: paid } = await admin
@@ -38,8 +73,9 @@ async function findAndSend(email: string, birthDate: string) {
     .filter((s) => paidIds.has(s.id as string))
     .map((s) => ({ submissionId: s.id as string, name: s.name as string | null }))
 
-  if (items.length === 0) return
-  await sendReportLinksEmail(email, items)
+  const all = [...items, ...compatItems]
+  if (all.length === 0) return
+  await sendReportLinksEmail(email, all)
 }
 
 export async function POST(request: Request) {
