@@ -5,13 +5,14 @@ import { sendEmail } from '@/lib/email/send'
 export interface ReportLinkItem {
   submissionId: string
   name: string | null
+  kind?: 'compat'
 }
 
 export async function sendReportLinksEmail(to: string, items: ReportLinkItem[]) {
   const site = getPublicSiteUrl()
   const links = items.map((item) => ({
-    label: item.name?.trim() || 'Your report',
-    url: `${site}/report/${item.submissionId}/paid`,
+    label: item.name?.trim() ? (item.kind === 'compat' ? `Compatibility: ${item.name.trim()}` : item.name.trim()) : item.kind === 'compat' ? 'Your compatibility report' : 'Your report',
+    url: item.kind === 'compat' ? `${site}/compatibility/report/${item.submissionId}/paid` : `${site}/report/${item.submissionId}/paid`,
   }))
 
   const subject = 'Your Sajume report link'

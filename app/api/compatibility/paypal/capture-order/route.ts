@@ -120,6 +120,19 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Could not record payment. Please refresh and try again.' }, { status: 500 })
     }
 
+    // Best effort: remember the payer email so "Find Your Report" can find this purchase later.
+    // Separate from the payment update on purpose, so a missing column can never affect a payment.
+    if (result.payerEmail) {
+      try {
+        await supabase
+          .from('compatibility_payments')
+          .update({ payer_email: result.payerEmail.trim().toLowerCase() })
+          .eq('id', row.id as string)
+      } catch {
+        // ignore
+      }
+    }
+
     // Best effort and idempotent: sendCompatConfirmationEmail never throws and never blocks the report.
     const emailSent = await sendCompatConfirmationEmail({
       paymentId: row.id as string,
