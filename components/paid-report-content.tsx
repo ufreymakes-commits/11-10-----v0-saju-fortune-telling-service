@@ -369,6 +369,9 @@ export function PaidReportContent({ submission, paidReport: initialPaidReport, h
         </div>
       )}
 
+      {/* End of the report itself (letter + permission slips). The review popup opens once the reader scrolls here. */}
+      <div id="report-read-end" aria-hidden="true" />
+
       {!isGenerating && isDeluxe && <BraceletCoupon submissionId={submission.id} element={luckyElementOf(sajuData) ?? ''} />}
 
       {/* Buyer-only Compatibility offer: shown only while the server-enforced offer is live */}
@@ -380,7 +383,7 @@ export function PaidReportContent({ submission, paidReport: initialPaidReport, h
 
       {/* The compat discount popup is replaced by a review popup at the same scroll point (the discount card above stays). */}
       {/* Buyers with an unused Gumiho 1:1 + 2027 Snapshot are asked after they have read those (on the answers page). */}
-      {!isGenerating && !generateError && !hasGumihoBundle && <ReviewPopup submissionId={submission.id} />}
+      {!isGenerating && !generateError && !hasGumihoBundle && <ReviewPopup submissionId={submission.id} endElementId="report-read-end" name={romanizeName(submission.name || '') ? firstName : undefined} />}
 
       {!isGenerating && !generateError && <BonusQuestionCard submissionId={submission.id} />}
 
