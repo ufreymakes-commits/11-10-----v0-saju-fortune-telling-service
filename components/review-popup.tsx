@@ -1,17 +1,17 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { StarIcon, XIcon } from 'lucide-react'
+import { StarIcon } from 'lucide-react'
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 
-// Paid report: when the reader scrolls to the bottom (where the offers start), ask how the report was.
+// Paid report: when the reader scrolls to the end of the report itself (before the offers), ask how the report was.
 // 4-5 stars also earn a personal friend code (friends get $5 off; each paying friend earns the reviewer a free Gumiho question).
 const SCROLL_TRIGGER = 0.85
 const LABELS = ['', 'Not good', 'Could be better', 'It was okay', 'Really good', 'Loved it!']
 
 type Result = { rating: number; code: string | null }
 
-export function ReviewPopup({ submissionId, endElementId }: { submissionId: string; endElementId?: string }) {
+export function ReviewPopup({ submissionId, endElementId, name }: { submissionId: string; endElementId?: string; name?: string }) {
   const seenKey = `review-popup-seen:${submissionId}`
   const [armed, setArmed] = useState(false)
   const [open, setOpen] = useState(false)
@@ -45,8 +45,20 @@ export function ReviewPopup({ submissionId, endElementId }: { submissionId: stri
 
   useEffect(() => {
     if (!armed) return
-    const onScroll = () => {
+    // The report sections start collapsed, so the page can be short. Wait a few seconds on the page
+    // so the popup never covers a report that has barely been opened.
+    const mountedAt = Date.now()
+    const MIN_DWELL_MS = 15000
+    let dwellTimer: ReturnType<typeof setTimeout> | undefined
+    const check = () => {
       if (shownRef.current) return
+      const remaining = MIN_DWELL_MS - (Date.now() - mountedAt)
+      if (remaining > 0) {
+        // Not eligible yet: look again when the wait is over.
+        clearTimeout(dwellTimer)
+        dwellTimer = setTimeout(check, remaining)
+        return
+      }
       const endEl = endElementId ? document.getElementById(endElementId) : null
       if (endEl) {
         // Wait until the reader has scrolled to (almost) the end of this element.
@@ -63,10 +75,13 @@ export function ReviewPopup({ submissionId, endElementId }: { submissionId: stri
         // shownRef still keeps it to one showing per page load
       }
       setOpen(true)
-      window.removeEventListener('scroll', onScroll)
+      window.removeEventListener('scroll', check)
     }
-    window.addEventListener('scroll', onScroll, { passive: true })
-    return () => window.removeEventListener('scroll', onScroll)
+    window.addEventListener('scroll', check, { passive: true })
+    return () => {
+      clearTimeout(dwellTimer)
+      window.removeEventListener('scroll', check)
+    }
   }, [armed, seenKey, endElementId])
 
   const submit = async () => {
@@ -111,14 +126,9 @@ export function ReviewPopup({ submissionId, endElementId }: { submissionId: stri
         showCloseButton={false}
         className="max-w-[calc(100%-2rem)] gap-0 overflow-visible rounded-3xl border border-[#d9ccff] bg-[#fbf9ff] p-0 shadow-2xl sm:max-w-md"
       >
-        <DialogClose className="absolute right-3 top-3 rounded-full p-1.5 text-[#6b5fa8] transition-colors hover:bg-[#ece6ff] focus-visible:outline-2 focus-visible:outline-[#5b36c9]">
-          <XIcon className="h-4 w-4" aria-hidden="true" />
-          <span className="sr-only">Close</span>
-        </DialogClose>
-
         {!result ? (
           <div className="px-6 pb-5 pt-8">
-            <DialogTitle className="text-center text-xl font-bold text-[#2a2250]">How was your Sajume report experience?</DialogTitle>
+            <DialogTitle className="text-center text-xl font-bold text-[#2a2250]">{name?.trim() ? `${name.trim()}, How was your report?` : 'How was your report?'}</DialogTitle>
             <DialogDescription className="mt-1 text-center text-[13px] text-[#6b5fa8]">
               Tap the stars, then tell us what you think.
             </DialogDescription>
@@ -154,7 +164,7 @@ export function ReviewPopup({ submissionId, endElementId }: { submissionId: stri
               onChange={(e) => setText(e.target.value)}
               maxLength={1500}
               rows={4}
-              placeholder="What stood out? What felt accurate? (optional)"
+              placeholder="What stood out? What felt accurate?"
               className="mt-3 w-full resize-none rounded-xl border border-[#d9ccff] bg-white p-3 text-[14px] text-[#2a2250] placeholder:text-[#a79fcc] focus:border-[#5b36c9] focus:outline-none"
             />
             {error && <p className="mt-2 text-center text-[13px] text-[#c0392b]" role="alert">{error}</p>}
