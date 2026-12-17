@@ -5,6 +5,9 @@ import { CardHeading, TarotFrame } from '@/components/tarot-frame'
 
 export const ELEMENTS_CARD_ID = 'elements-card'
 
+// Reports made before 2026-08-21 stored the element counts with Korean keys (목/화/토/금/수).
+const KOREAN_KEY: Record<string, string> = { wood: '목', fire: '화', earth: '토', metal: '금', water: '수' }
+
 const ELEMENTS: Array<{ key: string; label: string; color: string; x: number; y: number }> = [
   { key: 'wood', label: 'Wood', color: '#6fd39a', x: 50, y: 14 },
   { key: 'fire', label: 'Fire', color: '#f27a62', x: 86, y: 40 },
@@ -42,7 +45,7 @@ export function ElementsTarotCard({ counts, luckyElement, displayName }: Element
           </svg>
 
           {ELEMENTS.map((el) => {
-            const count = Number(counts?.[el.key]) || 0
+            const count = Number(counts?.[el.key] ?? counts?.[KOREAN_KEY[el.key]]) || 0
             const present = count > 0
             const isLucky = lucky.toLowerCase() === el.key
             return (
