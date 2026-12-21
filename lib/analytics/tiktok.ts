@@ -1,6 +1,8 @@
 // Client-only TikTok pixel helpers. Every function is safe to call when window.ttq
 // does not exist (ad blockers, server rendering): none of them throw or block the UI.
 
+import { metaTrack, metaPage } from '@/lib/analytics/meta'
+
 export type TikTokEvent = 'CompleteRegistration' | 'ViewContent' | 'InitiateCheckout' | 'CompletePayment'
 
 interface TikTokQueue {
@@ -28,8 +30,11 @@ function onExcludedPage(): boolean {
 
 export function ttTrack(event: TikTokEvent, params: Record<string, unknown>, eventId: string): void {
   try {
+    if (onExcludedPage()) return
+    // Meta gets the same event; it is independent of whether the TikTok pixel loaded.
+    metaTrack(event, params, eventId)
     const ttq = getTtq()
-    if (!ttq?.track || onExcludedPage()) return
+    if (!ttq?.track) return
     ttq.track(event, params, { event_id: eventId })
     console.log(`[v0] tt: ${event} ${eventId}`)
   } catch {
@@ -39,8 +44,10 @@ export function ttTrack(event: TikTokEvent, params: Record<string, unknown>, eve
 
 export function ttPage(): void {
   try {
+    if (onExcludedPage()) return
+    metaPage()
     const ttq = getTtq()
-    if (!ttq?.page || onExcludedPage()) return
+    if (!ttq?.page) return
     ttq.page()
   } catch {
     // tracking must never break the page
