@@ -54,6 +54,32 @@ export function trackCheckoutIssue(
   }
 }
 
+// Records that a visitor pressed a payment button on the free report page (for our own funnel analysis only).
+// Counted per person later (distinct submissionId), not per click. Never blocks or changes the payment flow.
+export type CheckoutCtaSource = 'paypal_button' | 'card_button' | 'products_buy'
+
+export function trackCheckoutCta(source: CheckoutCtaSource, submissionId: string) {
+  try {
+    void fetch('/api/track', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      keepalive: true,
+      body: JSON.stringify({
+        event_type: 'checkout_cta_click',
+        page: typeof window !== 'undefined' ? window.location.pathname : null,
+        metadata: {
+          source,
+          via: source === 'card_button' ? 'card' : 'paypal',
+          submissionId,
+          browser: checkoutBrowser(),
+        },
+      }),
+    }).catch(() => {})
+  } catch {
+    // logging must never break the page
+  }
+}
+
 // Remembers that this buyer already tried to pay for this report in this browser tab.
 const attemptKey = (submissionId: string) => `checkout_attempt_${submissionId}`
 
