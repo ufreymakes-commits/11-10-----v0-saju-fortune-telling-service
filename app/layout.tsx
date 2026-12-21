@@ -8,6 +8,9 @@ import './globals.css'
 // An unset variable falls back to the current pixel; an empty string turns the pixel off.
 const TIKTOK_PIXEL_ID = process.env.NEXT_PUBLIC_TIKTOK_PIXEL_ID ?? 'D85I0ERC77UDFECN32MG'
 
+// Meta pixel "사주미 픽셀". An unset variable falls back to it; an empty string turns it off.
+const META_PIXEL_ID = process.env.NEXT_PUBLIC_META_PIXEL_ID ?? '1683923855902219'
+
 const poppins = Poppins({ 
   subsets: ["latin"],
   weight: ['300', '400', '500', '600', '700'],
@@ -85,6 +88,20 @@ export default function RootLayout({
                 ttq.load(${JSON.stringify(TIKTOK_PIXEL_ID)});
                 ttq.page();
               }(window, document, 'ttq');
+            `,
+          }}
+        />
+        )}
+        {/* Meta Pixel Code (not on admin/test pages or Vercel previews) */}
+        {META_PIXEL_ID && (
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `
+              !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
+              if (${JSON.stringify(process.env.NEXT_PUBLIC_VERCEL_ENV !== 'preview')} && !/^\\/(admin|api\\/test-|test-saju|letter-test)/.test(location.pathname)) {
+                fbq('init', ${JSON.stringify(META_PIXEL_ID)});
+                fbq('track', 'PageView');
+              }
             `,
           }}
         />
