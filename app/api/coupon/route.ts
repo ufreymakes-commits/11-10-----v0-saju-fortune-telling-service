@@ -2,8 +2,16 @@ import { NextRequest, NextResponse, after } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { sendPaymentConfirmationEmail } from '@/lib/email/payment-confirmation'
 import { resolveReferral } from '@/lib/referral'
+import { redeemCreatorCoupon } from '@/lib/payments/creator-coupon'
 
 const VALID_COUPON = 'znvhsDlqslek123'
+
+// Same canonical base URL logic as generate-paid-report, so payments.report_url matches submissions.paid_report_url
+function getCanonicalBaseUrl(): string {
+  return process.env.NEXT_PUBLIC_CANONICAL_URL ||
+    process.env.NEXT_PUBLIC_BASE_URL ||
+    (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : 'http://localhost:3000')
+}
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -18,7 +26,26 @@ export async function POST(req: NextRequest) {
   }
 
   if (code.trim() !== VALID_COUPON) {
-    // Not the master code: it may be a friend code ($5 off). Nothing is charged here; the checkout sends it to create-order.
+    // Not the master code: it may be a single-use creator code (one free Standard order).
+    const creator = await redeemCreatorCoupon(supabase, code, submissionId, getCanonicalBaseUrl())
+    if (creator.kind === 'error') {
+      return NextResponse.json({ success: false, error: creator.error }, { status: creator.status })
+    }
+    if (creator.kind === 'ok') {
+      if (creator.paymentId) {
+        const paymentId = creator.paymentId
+        after(async () => {
+          try {
+            await sendPaymentConfirmationEmail(paymentId)
+          } catch (e) {
+            console.error('[v0] creator coupon confirmation email failed:', e)
+          }
+        })
+      }
+      return NextResponse.json({ success: true, redirectPath: creator.redirectPath, submissionId: creator.submissionId })
+    }
+
+    // Not a creator code either: it may be a friend code ($5 off). Nothing is charged here; the checkout sends it to create-order.
     const referral = await resolveReferral(supabase, code, submissionId)
     if (referral.ok) {
       return NextResponse.json({ success: true, referral: { code: referral.code, offCents: referral.offCents } })
