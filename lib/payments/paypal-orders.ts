@@ -27,11 +27,16 @@ const toCents = (usd: string) => Math.round(Number(usd) * 100)
 // Rows created by the 3-tier checkout carry offer_tier; older rows (offer_tier null) keep the legacy
 // 19.99 / 27.98 amounts, so orders created before the deploy still settle correctly.
 // discountCents comes from the payment row (a friend code applied at checkout); null / 0 = full price.
+// storedAmount is payments.amount, written by create-order with the price the buyer was charged. When present it wins,
+// so a later price change never breaks an order created at the old price (capture check) or a refund of it (webhook).
 export function expectedTotalCents(
   gumihoAddon: boolean | null | undefined,
   offerTier?: string | null,
   discountCents?: number | null,
+  storedAmount?: number | string | null,
 ): number {
+  const stored = storedAmount == null ? NaN : Math.round(Number(storedAmount) * 100)
+  if (Number.isFinite(stored) && stored > 0) return stored
   const full = isOfferTier(offerTier)
     ? toCents(OFFER_TIERS[offerTier].price)
     : toCents(PRICE_USD) + (gumihoAddon ? toCents(GUMIHO_ADDON_PRICE_USD) : 0)
@@ -276,7 +281,7 @@ export async function settlePayment(orderId: string, source: SettleSource): Prom
 
   const { data: row, error: rowError } = await admin
     .from('payments')
-    .select('id, submission_id, status, created_at, gumiho_addon, offer_tier, discount_cents')
+    .select('id, submission_id, status, created_at, gumiho_addon, offer_tier, discount_cents, amount')
     .eq('paypal_order_id', orderId)
     .order('created_at', { ascending: false })
     .limit(1)
@@ -369,7 +374,7 @@ export async function settlePayment(orderId: string, source: SettleSource): Prom
     return result('pending')
   }
 
-  const expectedCents = expectedTotalCents(row.gumiho_addon as boolean | null, row.offer_tier as string | null, row.discount_cents as number | null)
+  const expectedCents = expectedTotalCents(row.gumiho_addon as boolean | null, row.offer_tier as string | null, row.discount_cents as number | null, row.amount as number | string | null)
   const amountOk =
     Math.round(Number(capture.amount?.value) * 100) === expectedCents && capture.amount?.currency_code === 'USD'
   if (!amountOk) {

@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from 'react'
 
-// Price increase after Dec 31, 2026 (end of day, Singapore time). Renders nothing once it has passed.
-export const DEADLINE_MS = new Date('2026-12-31T23:59:59+08:00').getTime()
+// New Year offer ends Jan 31, 2027 (end of day, Singapore time). Renders nothing once it has passed.
+export const DEADLINE_MS = new Date('2027-01-31T23:59:59+08:00').getTime()
 
 const pad = (n: number) => String(n).padStart(2, '0')
 

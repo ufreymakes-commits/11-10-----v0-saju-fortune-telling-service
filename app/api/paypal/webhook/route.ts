@@ -67,11 +67,12 @@ async function markRefunded(resource: any, eventType: string) {
   let gumihoAddon = false
   let offerTier: string | null = null
   let discountCents: number | null = null
+  let storedAmount: number | string | null = null
 
   if (orderId) {
     const { data } = await admin
       .from('payments')
-      .select('id, gumiho_addon, offer_tier, discount_cents')
+      .select('id, gumiho_addon, offer_tier, discount_cents, amount')
       .eq('paypal_order_id', orderId)
       .limit(1)
       .maybeSingle()
@@ -79,11 +80,12 @@ async function markRefunded(resource: any, eventType: string) {
     gumihoAddon = Boolean(data?.gumiho_addon)
     offerTier = (data?.offer_tier as string | null | undefined) ?? null
     discountCents = (data?.discount_cents as number | null | undefined) ?? null
+    storedAmount = (data?.amount as number | string | null | undefined) ?? null
   }
   if (!paymentId && captureIds.length > 0) {
     const { data } = await admin
       .from('payments')
-      .select('id, gumiho_addon, offer_tier, discount_cents')
+      .select('id, gumiho_addon, offer_tier, discount_cents, amount')
       .in('paypal_capture_id', captureIds)
       .limit(1)
       .maybeSingle()
@@ -91,6 +93,7 @@ async function markRefunded(resource: any, eventType: string) {
     gumihoAddon = Boolean(data?.gumiho_addon)
     offerTier = (data?.offer_tier as string | null | undefined) ?? null
     discountCents = (data?.discount_cents as number | null | undefined) ?? null
+    storedAmount = (data?.amount as number | string | null | undefined) ?? null
   }
 
   if (!paymentId) {
@@ -101,12 +104,12 @@ async function markRefunded(resource: any, eventType: string) {
   // Ignore partial refunds: the buyer still owns the report. Full amount is derived from the payment row.
   if (eventType === 'PAYMENT.CAPTURE.REFUNDED') {
     const refundedCents = Math.round(Number(resource?.amount?.value) * 100)
-    if (Number.isFinite(refundedCents) && refundedCents < expectedTotalCents(gumihoAddon, offerTier, discountCents)) {
+    if (Number.isFinite(refundedCents) && refundedCents < expectedTotalCents(gumihoAddon, offerTier, discountCents, storedAmount)) {
       // A refund of exactly the add-on price revokes only the bundled Gumiho; the report stays paid.
       const addonCents = isOfferTier(offerTier)
         ? Math.round((Number(OFFER_TIERS[offerTier].price) - Number(OFFER_TIERS.basic.price)) * 100)
         : Math.round(Number(GUMIHO_ADDON_PRICE_USD) * 100)
-      if (gumihoAddon && offerTier !== 'basic' && refundedCents === addonCents) {
+      if (gumihoAddon && offerTier !== 'basic' && (refundedCents === addonCents || refundedCents === Math.round(Number(GUMIHO_ADDON_PRICE_USD) * 100))) {
         await revokeGumihoEntitlement(paymentId, eventType)
         return
       }
