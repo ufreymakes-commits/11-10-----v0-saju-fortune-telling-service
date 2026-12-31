@@ -351,7 +351,7 @@ export function PreviewContent({ submissionId, cachedData, buyer = 'none' }: Pre
   return (
     <>
     <Marquee
-      messages={['💌 6,425+ reports delivered', '🚀 Prices go up after December 2026']}
+      messages={['💌 6,425+ reports delivered', '🚀 Prices go up after January 2027']}
       className="bg-gradient-to-r from-[#2a0f4a] to-[#6b1a5e] text-white border-b-0"
       durationSeconds={16}
     />
